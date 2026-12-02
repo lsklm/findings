@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState } from 'react'
 import { compareFindings, type FindingSort } from './sortFindings'
+import { matchesFinding } from './matchesFinding'
 import { formatObservedAt } from './formatObservedAt'
-import { Box, Button, Flex, Heading, Icon, Input, Portal, Table, Text, Tooltip } from '@chakra-ui/react'
+import { Box, Button, Flex, Heading, Highlight, Icon, Input, Portal, Table, Text, Tooltip } from '@chakra-ui/react'
 
 type Finding = Record<string, unknown>
 
@@ -37,6 +38,7 @@ function formatValue(value: unknown): string {
 
 function App() {
   const [findings, setFindings] = useState<Finding[]>([])
+  const [query, setQuery] = useState('')
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
 
@@ -77,10 +79,12 @@ function App() {
   const columns = [...new Set(findings.flatMap((finding) => Object.keys(finding)))]
 
   const sortedFindings = useMemo(() => {
-    const rows = findings.map((finding, index) => ({ finding, index }))
+    const rows = findings
+      .map((finding, index) => ({ finding, index }))
+      .filter(({ finding }) => matchesFinding(finding, query))
     if (sort) rows.sort((a, b) => compareFindings(a.finding, b.finding, sort))
     return rows
-  }, [findings, sort])
+  }, [findings, sort, query])
 
   function toggleSort(column: string) {
     setSort((current) => ({
@@ -136,8 +140,10 @@ function App() {
         <Input
           type="search"
           name="query"
-          aria-label="Search investigation findings"
-          placeholder="Search investigation findings…"
+          aria-label="Search by case ID, entity or notes"
+          placeholder="Search by case ID, entity or notes…"
+          value={query}
+          onChange={(event) => setQuery(event.target.value)}
           unstyled
           width="full"
           minWidth="0"
@@ -159,8 +165,10 @@ function App() {
           <Text role="status" color="fg.muted">No findings in the file.</Text>
         ) : (
           <>
-            <Text id="findings-count" mb="3" fontSize="sm" fontWeight="medium">
-              All findings ({findings.length})
+            <Text id="findings-count" role="status" mb="3" fontSize="sm" fontWeight="medium">
+              {query.trim()
+                ? `Matching findings (${sortedFindings.length} of ${findings.length})`
+                : `All findings (${findings.length})`}
             </Text>
             <Table.ScrollArea borderWidth="1px" borderRadius="lg" bg="white">
               <Table.Root size="sm" variant="line" tableLayout="auto" aria-labelledby="findings-count">
@@ -187,6 +195,13 @@ function App() {
                   </Table.Row>
                 </Table.Header>
                 <Table.Body>
+                  {sortedFindings.length === 0 && (
+                    <Table.Row>
+                      <Table.Cell colSpan={columns.length} px="4" py="8" textAlign="center" color="fg.muted">
+                        No findings match your search.
+                      </Table.Cell>
+                    </Table.Row>
+                  )}
                   {sortedFindings.map(({ finding, index }) => (
                     <Table.Row key={index}>
                       {columns.map((column) => (
@@ -209,6 +224,17 @@ function App() {
                                 </Tooltip.Positioner>
                               </Portal>
                             </Tooltip.Root>
+                          ) : ['caseId', 'entity', 'notes'].includes(column) && query.trim() ? (
+                            <Highlight
+                              query={query.trim().normalize('NFC')}
+                              ignoreCase
+                              matchAll
+                              styles={{ bg: 'yellow.200', color: 'gray.900', borderRadius: 'sm' }}
+                            >
+                              {(column === 'caseId' && Array.isArray(finding[column])
+                                ? finding[column].map(formatValue).join(', ')
+                                : formatValue(finding[column])).normalize('NFC')}
+                            </Highlight>
                           ) : column === 'caseId' && Array.isArray(finding[column])
                             ? finding[column].map(formatValue).join(', ')
                             : formatValue(finding[column])}
