@@ -25,13 +25,13 @@ npm run preview
 
 The source dataset is `data/findings.json`. It is preserved unchanged.
 `shared/findings.ts` validates and normalizes records. `server/loadFindings.ts`
-provides a Node loader to call once at server startup. The resulting array can be
+provides a Node loader to call once at server startup. The resulting array is
 shared by HTTP and MCP services. An in-memory array is sufficient for 1,032 static
 records and preserves their source ordering and duplicate records.
 
 The frontend searches and sorts through the HTTP API. Typing is debounced by
 200 ms, and outdated requests are cancelled. Search and sorting functions live
-in `shared/`; the service in `server/findings.ts` can also be called by future MCP
+in `shared/`; the service in `server/findings.ts` is called by both HTTP routes and MCP
 tools. No database or extra runtime framework is needed for this static dataset.
 Reload the server after changing the data file.
 
@@ -44,7 +44,7 @@ npm start
 ```
 
 The Node server serves the built frontend and API on one port. `PORT` defaults to
-3000 and `HOST` to `0.0.0.0`; set them through environment variables if needed.
+3000 and `HOST` to `127.0.0.1`; set them through environment variables if needed.
 `npm run preview` previews only the frontend build and does not provide the API;
 use `npm start` for the integrated app.
 
@@ -67,7 +67,7 @@ use `npm start` for the integrated app.
 Example: `/api/findings?q=beaconing&type=ip&sortBy=observedAt&sortDirection=descending`.
 
 Only `dist/index.html` and `dist/assets/` are served as static files. Source data
-is accessed through the API. MCP transport and Podman packaging remain pending.
+is accessed through the API. Podman packaging remains pending.
 
 ## Normalization decisions
 
@@ -97,8 +97,8 @@ Source links open in a new tab; only HTTP(S) URLs become clickable. Missing or
 invalid URLs remain text. The dialog supports Escape/Close and restores focus
 to the selected ID button.
 
-The HTTP adapter returns HTTP 409 for ambiguous IDs. The future MCP adapter
-should report an explicit tool error.
+The HTTP adapter returns HTTP 409 for ambiguous IDs. The MCP adapter
+reports an explicit tool error.
 
 ## Search assumptions and checks
 
@@ -114,3 +114,100 @@ the frontend integration.
 HTTP handler tests cover search/filter combinations, default sorting, ID errors,
 case counts and health. They invoke the actual request listener without binding
 a port, so they also run in restricted environments.
+
+
+## MCP interface
+
+The same server exposes `POST http://127.0.0.1:3000/mcp`, implementing the
+read-only tools surface of MCP revision **2026-07-28**:
+
+| Tool | Arguments | Result |
+| --- | --- | --- |
+| `search_findings` | Optional `query`, `type`, `caseId`, `sortBy`, `sortDirection` | Same search result as HTTP, with all matches |
+| `get_finding` | Required `id` | A finding, or a tool error for a missing/ambiguous ID |
+| `list_cases` | Empty object | Case IDs and finding counts |
+
+Search defaults and normalization match the HTTP API. All tools are read-only;
+source URLs are returned as data and are never fetched. Results include both
+`structuredContent` and serialized JSON text. No pagination or truncation is
+applied to finding results.
+
+### Transport and compatibility
+
+This revision is stateless: there is **no initialize handshake or session ID**.
+Use `server/discover`, `tools/list`, and `tools/call` with per-request metadata.
+Every request includes `params._meta` with protocol version and client
+capabilities; client information is optional. Every successful result has
+`resultType: "complete"` and server identity metadata.
+
+The transport returns a single JSON response, which Streamable HTTP explicitly
+permits instead of an SSE stream. GET and DELETE return 405. No subscriptions,
+server notifications, SSE resumption, or legacy initialization are implemented.
+Older clients requiring the 2025 handshake must be upgraded; the server does not
+claim compatibility with them.
+
+Required HTTP headers are `Content-Type: application/json`,
+`Accept: application/json, text/event-stream`, `MCP-Protocol-Version: 2026-07-28`,
+and `Mcp-Method` matching the method. `tools/call` additionally requires
+`Mcp-Name` matching `params.name` (including Base64 sentinel decoding).
+
+Header mismatch returns HTTP 400 / code -32020; unsupported versions return
+HTTP 400 / -32022 with supported versions. Missing metadata returns HTTP 400 /
+-32602. Unknown methods return HTTP 404 / -32601. Unknown tools or malformed
+call envelopes return protocol errors; invalid tool arguments and missing or
+ambiguous finding IDs return HTTP 200 tool results with `isError: true`.
+Unsupported client notifications are rejected with HTTP 400 and no JSON-RPC reply.
+
+The transport is a small direct Node implementation in `server/mcp.ts`.
+The official v2 SDK supports this revision, but could not be installed in the
+implementation environment because the npm registry was unreachable. The
+implementation validates the exact string/object/enum constraints used by its
+fixed JSON Schema 2020-12 tool definitions; it does not accept arbitrary schemas.
+
+References:
+- [Streamable HTTP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/streamable-http)
+- [Versioning](https://modelcontextprotocol.io/specification/2026-07-28/basic/versioning)
+- [Discovery](https://modelcontextprotocol.io/specification/2026-07-28/server/discover)
+- [Tools](https://modelcontextprotocol.io/specification/2026-07-28/server/tools)
+
+### Try it
+
+Start the server with `npm start`, then run from the repository root:
+
+```sh
+curl http://127.0.0.1:3000/mcp \
+  -H 'Content-Type: application/json' \
+  -H 'Accept: application/json, text/event-stream' \
+  -H 'MCP-Protocol-Version: 2026-07-28' \
+  -H 'Mcp-Method: tools/call' \
+  -H 'Mcp-Name: search_findings' \
+  --data-binary @examples/mcp-search.json
+```
+
+For discovery or listing tools, change the body method to `server/discover` or
+`tools/list`, retain `_meta`, remove `name`/`arguments`, and change `Mcp-Method`
+accordingly. No `Mcp-Name` header is needed for those methods.
+
+### Local access and limits
+
+The server now binds to loopback by default. Set `HOST=0.0.0.0` explicitly when
+running in a container. Present Origin headers must match an exact allowlist;
+by default localhost and 127.0.0.1 on ports 3000 and 5173 are allowed. Override
+with comma-separated `MCP_ALLOWED_ORIGINS` when using a different port or origin.
+Requests without Origin (such as CLI clients) are accepted.
+
+MCP bodies are limited to 64 KiB and the endpoint has a global fixed-window limit
+of 120 POST requests per minute. Set `MCP_TOKEN` to require a bearer token on
+MCP requests; clients then send `Authorization: Bearer <token>`.
+This is a local exercise deployment, not an OAuth-protected public service.
+The optional token protects only `/mcp`; the frontend and HTTP API remain public.
+
+### Validation
+
+`npm test` checks discovery, listing, tool results, service parity, duplicate-ID
+errors, required metadata, mirrored headers, versions, Base64 names, malformed
+requests, Origin checks, authentication, rate limiting, and request size limits.
+Tests use actual Node readable streams and the `/mcp` request listener without
+binding a port. A live external-client interoperability test has not been run
+in the restricted implementation environment. The curl example above provides
+a live check once the server is running locally.

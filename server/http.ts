@@ -1,6 +1,7 @@
 import { createServer, type ServerResponse } from 'node:http'
 import { readFile } from 'node:fs/promises'
 import { resolve, extname, sep } from 'node:path'
+import { createMcpHandler } from './mcp.ts'
 import { createFindingsService, sortColumns } from './findings.ts'
 
 function json(response: ServerResponse, status: number, body: unknown) {
@@ -9,9 +10,14 @@ function json(response: ServerResponse, status: number, body: unknown) {
 }
 
 export function createApp(service: ReturnType<typeof createFindingsService>, dist = resolve('dist')) {
+  const mcp = createMcpHandler(service, {
+    allowedOrigins: process.env.MCP_ALLOWED_ORIGINS?.split(',').map(value => value.trim()).filter(Boolean),
+    token: process.env.MCP_TOKEN,
+  })
   return createServer(async (request, response) => {
     try {
       const url = new URL(request.url ?? '/', 'http://localhost')
+      if (url.pathname === '/mcp') return await mcp(request, response)
       if (request.method !== 'GET' && request.method !== 'HEAD') {
         response.setHeader('Allow', 'GET, HEAD')
         return json(response, 405, { error: 'Method not allowed' })
@@ -30,7 +36,7 @@ export function createApp(service: ReturnType<typeof createFindingsService>, dis
           return json(response, 400, { error: 'Invalid sort column or direction' })
         }
         const query = url.searchParams.get('q') ?? ''
-        if (query.length > 1000) return json(response, 400, { error: 'Query must be at most 1000 characters' })
+        if ([...query].length > 1000) return json(response, 400, { error: 'Query must be at most 1000 characters' })
         const type = url.searchParams.get('type')?.trim().toLowerCase()
         return json(response, 200, service.search({
           query,
@@ -49,7 +55,7 @@ export function createApp(service: ReturnType<typeof createFindingsService>, dis
         if (result.status === 'ambiguous') return json(response, 409, { error: 'Ambiguous finding ID', ...result })
         return json(response, 200, { finding: result.finding })
       }
-      if (url.pathname.startsWith('/api/') || url.pathname === '/mcp') {
+      if (url.pathname.startsWith('/api/')) {
         return json(response, 404, { error: 'Endpoint not found' })
       }
       // Only serve the built app and its assets; never expose the data/source directories.
