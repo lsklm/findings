@@ -3,9 +3,21 @@
 A React, TypeScript and Chakra UI app for browsing investigation findings. Supports search by entity, notes and case ID, matching-text highlighting, a type filter, column sorting, and a finding detail dialog. Click a finding ID
 to inspect its normalized fields, source link and expandable original record. Dates display in Estonian format using Europe/Tallinn time; hovering shows the source timestamp.
 
+## Requirements coverage
+
+| Requirement | Implementation | Verification |
+| --- | --- | --- |
+| Node backend and free-text HTTP search | `server/http.ts`, `server/findings.ts` | Handler and search tests |
+| Estonian and English queries | Unicode NFC, case-insensitive substring matching | Estonian/English and decomposed-Unicode tests |
+| Dirty JSON handling | `shared/findings.ts`; source values retained | Full dataset and edge-case tests |
+| Three MCP tools at `/mcp`, revision 2026-07-28 | `server/mcp.ts` | Transport tests, HTTP/MCP parity, and live official SDK 2.4.0 client check passed |
+| Search, highlighting and type filter | `src/App.tsx`, Chakra UI | Typechecked and built; interactive browser review pending |
+| Detail view and source link | `src/FindingDetails.tsx` | Typechecked and built; interactive browser review pending |
+| Podman execution | `Containerfile`, `scripts/test-container.sh` | Script syntax checked; image build/run pending |
+
 ## Run locally
 
-Use Node.js 24 and npm.
+Use Node.js 24 and npm (`nvm use` reads the included `.nvmrc`).
 
 ```sh
 npm ci
@@ -18,7 +30,6 @@ npm run dev        # Vite frontend, proxies /api to port 3000
 npm test
 npm run build
 npm run lint
-npm run preview
 ```
 
 ## Data and architecture
@@ -32,7 +43,10 @@ records and preserves their source ordering and duplicate records.
 The frontend searches and sorts through the HTTP API. Typing is debounced by
 200 ms, and outdated requests are cancelled. Search and sorting functions live
 in `shared/`; the service in `server/findings.ts` is called by both HTTP routes and MCP
-tools. No database or extra runtime framework is needed for this static dataset.
+tools. Each search scans the normalized array and sorts its matches. This simple O(n)
+scan plus O(m log m) sort is adequate for 1,032 records, and keeps HTTP and MCP
+behavior consistent. No database or extra runtime framework is needed. A larger
+or frequently changing dataset would justify indexing and pagination.
 Reload the server after changing the data file.
 
 ## Production server and API
@@ -85,6 +99,32 @@ is accessed through the API. The Containerfile packages the frontend, HTTP API a
   The table displays only the selected normalized fields.
 - Malformed record shapes or unexpected field types fail loading with an error,
   rather than silently dropping records.
+
+## Dataset findings and unresolved semantics
+
+The supplied file has 1,032 records. Inspection found 122 numeric timestamps,
+seven null notes, four entities with surrounding whitespace, one array-valued
+case ID, one missing case ID, one blank source URL, and two duplicated IDs.
+Type variants include `ipv4`, `IP`, `Domain`, `ALIAS`, `Handle`, and ` email `;
+one record uses `url`, outside the six types described in the user story.
+
+These are treated as data-quality issues, not reasons to discard evidence:
+
+- A matching entity does not mean two records are duplicates: separate sources,
+  timestamps and case memberships can represent distinct observations.
+- Case membership can be plural or unknown. Unknown cases remain empty arrays;
+  the app does not invent a case or infer it from another record.
+- Unknown type values are retained and appear in the dropdown. No entity is
+  reclassified based on a guessed format.
+- Domain/email/wallet identity rules are not inferred. Search ignores case, but
+  stored entity capitalization is preserved. Accents remain significant:
+  `ÖÖKULL` matches `Öökull`, while `ookull` does not.
+- Source URLs, including tracking parameters, are preserved. Missing URLs have
+  no link; valid HTTP(S) links open directly. The server does not verify whether
+  a source exists or whether its claims are reliable.
+- The supplied timestamps contain explicit offsets or are Unix milliseconds.
+  The loader uses JavaScript date parsing; timezone-less or nonstandard future
+  inputs would need a stricter, documented parsing policy.
 
 ## Duplicate IDs
 
@@ -165,6 +205,7 @@ implementation validates the exact string/object/enum constraints used by its
 fixed JSON Schema 2020-12 tool definitions; it does not accept arbitrary schemas.
 
 References:
+
 - [Streamable HTTP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/streamable-http)
 - [Versioning](https://modelcontextprotocol.io/specification/2026-07-28/basic/versioning)
 - [Discovery](https://modelcontextprotocol.io/specification/2026-07-28/server/discover)
@@ -190,7 +231,7 @@ accordingly. No `Mcp-Name` header is needed for those methods.
 
 ### Local access and limits
 
-The server now binds to loopback by default. Set `HOST=0.0.0.0` explicitly when
+The server binds to loopback by default. Set `HOST=0.0.0.0` explicitly when
 running in a container. Present Origin headers must match an exact allowlist;
 by default localhost and 127.0.0.1 on ports 3000 and 5173 are allowed. Override
 with comma-separated `MCP_ALLOWED_ORIGINS` when using a different port or origin.
@@ -208,9 +249,23 @@ The optional token protects only `/mcp`; the frontend and HTTP API remain public
 errors, required metadata, mirrored headers, versions, Base64 names, malformed
 requests, Origin checks, authentication, rate limiting, and request size limits.
 Tests use actual Node readable streams and the `/mcp` request listener without
-binding a port. A live external-client interoperability test has not been run
-in the restricted implementation environment. The curl example above provides
-a live check once the server is running locally.
+binding a port. Discovery, tool listing and all tool-result shapes also passed
+validation against the official SDK 2.4.0 schemas.
+
+A live independent-client check was run from the developer's terminal using
+`@modelcontextprotocol/client` **2.4.0**, with automatic protocol negotiation,
+against the local HTTP server. The reported run passed:
+
+- Discovery of the modern 2026-07-28 protocol and listing all three tools.
+- Search with HTTP result parity: `beaconing` (93), `ÖÖKULL` (18), `C-122` (20),
+  and an empty query (1,032).
+- `get_finding`, `list_cases`, and duplicate/missing-ID error handling.
+
+The first client run caught missing `ttlMs` and `cacheScope` fields in tool
+listing. Discovery and tool listing now include `ttlMs: 0` and
+`cacheScope: "private"`, and regression assertions cover both fields. The live
+client check passed after this fix. This verifies the tested SDK and operations;
+it is not a claim of compatibility with every MCP host or protocol revision.
 
 
 ## Run with Podman
@@ -282,3 +337,31 @@ host port, include that origin in the allowlist.
 **Verification status:** local unit/handler tests, build and lint were run.
 Podman is not installed in the implementation environment, so the image build
 and live container smoke test still need to be run on a Podman-enabled machine.
+
+
+## Final verification and submission
+
+Automated validation completed with **20 passing tests**, a successful TypeScript
+and Vite production build, and a clean ESLint run. Both container scripts passed
+syntax checks. The production build reports a non-fatal bundle-size warning
+(roughly 583 kB minified / 168 kB gzip); bundle optimization is deferred.
+
+The automated tests exercise request handlers without opening sockets. The
+separate live SDK 2.4.0 check also passed as recorded above. Browser usability
+and actual container execution still need verification. Before submission:
+
+1. Run `npm run container:test` on a Podman-enabled machine.
+2. Start the container with the documented port mapping. Confirm the page loads
+   and the API health check and MCP curl example work through the published port.
+3. In the browser, search `ÖÖKULL`, `beaconing`, and `C-122`. Check highlighting,
+   the type dropdown, zero-result behavior, clearing filters and date sorting.
+4. Open a finding by keyboard, inspect its original record and source link,
+   then close the dialog and check focus returns. Inspect both `F-10578` records
+   to confirm the selected record's details are preserved.
+5. Repeat the independent-client check if protocol behavior changes; the current
+   SDK 2.4.0 run has passed discovery, all tools, and duplicate/missing-ID checks.
+6. Push the work to a public Git repository while preserving the commits; do not
+   squash. Put that repository URL and the supplied application access code in
+   the application remarks. The access code is not part of this repository.
+
+The review has not published the repository or submitted the application.

@@ -21,12 +21,13 @@ function message(method: string, params: Record<string, unknown> = {}) {
 async function call(body: unknown, options: {
   headers?: Record<string, string | undefined>
   method?: string
+  path?: string
   raw?: string
   handler?: ReturnType<typeof createMcpHandler>
 } = {}) {
   const msg = body as { method?: string; params?: { name?: string } }
   const request = Object.assign(Readable.from([Buffer.from(options.raw ?? JSON.stringify(body))]), {
-    url: '/mcp', method: options.method ?? 'POST',
+    url: options.path ?? '/mcp', method: options.method ?? 'POST',
     headers: {
       'content-type': 'application/json', accept: 'application/json, text/event-stream',
       'mcp-protocol-version': MCP_VERSION, 'mcp-method': msg?.method,
@@ -58,6 +59,10 @@ test('modern discovery and tool listing work without initialization or sessions'
   const tools = result(list.body).tools as {name: string; inputSchema: unknown}[]
   assert.deepEqual(tools.map(tool => tool.name), ['search_findings', 'get_finding', 'list_cases'])
   assert.equal(list.headers['mcp-session-id'], undefined)
+  for (const response of [discovery, list]) {
+    assert.equal(result(response.body).ttlMs, 0)
+    assert.equal(result(response.body).cacheScope, 'private')
+  }
 })
 
 test('search results match the shared HTTP service with text, type, cases and sorting', async () => {
@@ -138,4 +143,34 @@ test('optional bearer authentication and bounded rate limiting', async () => {
   const limited = createMcpHandler(service, {requestsPerMinute:1})
   assert.equal((await call(request, {handler:limited})).status,200)
   assert.equal((await call(request, {handler:limited})).status,429)
+})
+
+
+test('HTTP and MCP adapters return identical search, detail, and case data', async () => {
+  const scenarios = [
+    { query: '', type: '', caseId: '' },
+    { query: 'BEACONING', type: ' IPv4 ', caseId: '' },
+    { query: 'ÖÖKULL', type: 'alias', caseId: '' },
+    { query: '', type: '', caseId: 'C-122' },
+    { query: 'no-match-xyz', type: 'email', caseId: '' },
+  ]
+  for (const args of scenarios) {
+    const params = new URLSearchParams({ q: args.query, type: args.type, caseId: args.caseId, sortBy: 'id', sortDirection: 'ascending' })
+    const http = await call({}, { method: 'GET', path: `/api/findings?${params}` })
+    const mcp = await call(message('tools/call', { name: 'search_findings', arguments: { ...args, sortBy: 'id', sortDirection: 'ascending' } }))
+    assert.equal(http.status, 200)
+    assert.equal(mcp.status, 200)
+    assert.deepEqual(result(mcp.body).structuredContent, http.body)
+  }
+  const cases = await call({}, { method: 'GET', path: '/api/cases' })
+  const mcpCases = await call(message('tools/call', { name: 'list_cases' }))
+  assert.deepEqual(result(mcpCases.body).structuredContent, cases.body)
+  const detail = await call({}, { method: 'GET', path: '/api/findings/F-10327' })
+  const mcpDetail = await call(message('tools/call', { name: 'get_finding', arguments: { id: 'F-10327' } }))
+  assert.deepEqual(result(mcpDetail.body).structuredContent, detail.body)
+  const duplicate = await call({}, { method: 'GET', path: '/api/findings/F-10578' })
+  const mcpDuplicate = await call(message('tools/call', { name: 'get_finding', arguments: { id: 'F-10578' } }))
+  assert.equal(duplicate.status, 409)
+  assert.equal(result(mcpDuplicate.body).isError, true)
+  assert.deepEqual((result(mcpDuplicate.body).structuredContent as Record<string, unknown>).findings, duplicate.body.findings)
 })

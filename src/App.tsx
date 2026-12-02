@@ -54,7 +54,7 @@ function App() {
         }
       } catch (cause) {
         if (!controller.signal.aborted) {
-          setError(cause instanceof Error ? cause.message : 'Could not load findings.json.')
+          setError(cause instanceof Error ? cause.message : 'Could not load findings from the server.')
         }
       } finally {
         if (!controller.signal.aborted) setLoading(false)
