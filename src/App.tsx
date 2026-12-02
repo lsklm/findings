@@ -1,13 +1,103 @@
-import { Box, Flex, Heading, Icon, Input } from '@chakra-ui/react'
+import { useEffect, useMemo, useState } from 'react'
+import { compareFindings, type FindingSort } from './sortFindings'
+import { formatObservedAt } from './formatObservedAt'
+import { Box, Button, Flex, Heading, Icon, Input, Portal, Table, Text, Tooltip } from '@chakra-ui/react'
+
+type Finding = Record<string, unknown>
+
+const columnLabels: Record<string, string> = {
+  id: 'ID',
+  caseId: 'Case ID',
+  entity: 'Entity',
+  type: 'Type',
+  sourceUrl: 'Source URL',
+  observedAt: 'Observed at (EET/EEST)',
+  notes: 'Notes',
+}
+
+function parseFindings(data: unknown): Finding[] {
+  const records =
+    typeof data === 'object' && data !== null && 'findings' in data
+      ? data.findings
+      : data
+
+  if (!Array.isArray(records) || records.some(
+    (record) => typeof record !== 'object' || record === null || Array.isArray(record),
+  )) {
+    throw new Error('Expected an array of records or an object containing a findings array.')
+  }
+
+  return records as Finding[]
+}
+
+function formatValue(value: unknown): string {
+  if (value === null || value === undefined) return '—'
+  return typeof value === 'object' ? JSON.stringify(value) : String(value)
+}
 
 function App() {
+  const [findings, setFindings] = useState<Finding[]>([])
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState<string | null>(null)
+
+  const [sort, setSort] = useState<FindingSort | null>({
+    column: 'observedAt',
+    direction: 'descending',
+  })
+
+  useEffect(() => {
+    const controller = new AbortController()
+
+    async function loadFindings() {
+      try {
+        const response = await fetch(`${import.meta.env.BASE_URL}findings.json`, {
+          signal: controller.signal,
+        })
+        if (!response.ok) {
+          throw new Error(`Could not load findings.json (HTTP ${response.status}).`)
+        }
+        if (!response.headers.get('content-type')?.includes('application/json')) {
+          throw new Error('Could not load findings.json. Place the JSON file in the public folder.')
+        }
+        const data: unknown = await response.json()
+        if (!controller.signal.aborted) setFindings(parseFindings(data))
+      } catch (cause) {
+        if (!controller.signal.aborted) {
+          setError(cause instanceof Error ? cause.message : 'Could not load findings.json.')
+        }
+      } finally {
+        if (!controller.signal.aborted) setLoading(false)
+      }
+    }
+
+    void loadFindings()
+    return () => controller.abort()
+  }, [])
+
+  const columns = [...new Set(findings.flatMap((finding) => Object.keys(finding)))]
+
+  const sortedFindings = useMemo(() => {
+    const rows = findings.map((finding, index) => ({ finding, index }))
+    if (sort) rows.sort((a, b) => compareFindings(a.finding, b.finding, sort))
+    return rows
+  }, [findings, sort])
+
+  function toggleSort(column: string) {
+    setSort((current) => ({
+      column,
+      direction: current?.column === column && current.direction === 'ascending'
+        ? 'descending'
+        : 'ascending',
+    }))
+  }
+
   return (
     <Box
       as="main"
       width="full"
-      maxWidth="640px"
+      maxWidth="1200px"
       mx="auto"
-      pt="clamp(100px, 24vh, 240px)"
+      pt="clamp(48px, 10vh, 100px)"
       px="6"
       pb="12"
     >
@@ -25,6 +115,8 @@ function App() {
       </Heading>
       <Flex
         as="search"
+        maxWidth="592px"
+        mx="auto"
         align="center"
         gap="3"
         px="4.5"
@@ -58,6 +150,78 @@ function App() {
           _focusVisible={{ outline: 'none', boxShadow: 'none' }}
         />
       </Flex>
+      <Box mt="10" aria-busy={loading}>
+        {loading ? (
+          <Text role="status" color="fg.muted">Loading findings…</Text>
+        ) : error ? (
+          <Text role="alert" color="red.600">{error}</Text>
+        ) : findings.length === 0 ? (
+          <Text role="status" color="fg.muted">No findings in the file.</Text>
+        ) : (
+          <>
+            <Text id="findings-count" mb="3" fontSize="sm" fontWeight="medium">
+              All findings ({findings.length})
+            </Text>
+            <Table.ScrollArea borderWidth="1px" borderRadius="lg" bg="white">
+              <Table.Root size="sm" variant="line" tableLayout="auto" aria-labelledby="findings-count">
+                <Table.Header>
+                  <Table.Row bg="gray.50">
+                    {columns.map((column) => (
+                      <Table.ColumnHeader key={column} scope="col" px="4" py="3" whiteSpace="nowrap" aria-sort={sort?.column === column ? sort.direction : 'none'}>
+                        <Button
+                          variant="plain"
+                          size="sm"
+                          height="auto"
+                          p="0"
+                          fontWeight="medium"
+                          onClick={() => toggleSort(column)}
+                          aria-label={`Sort by ${columnLabels[column] ?? column} ${sort?.column === column && sort.direction === 'ascending' ? 'descending' : 'ascending'}`}
+                        >
+                          {columnLabels[column] ?? column}
+                          <Box as="span" aria-hidden="true" color={sort?.column === column ? 'fg' : 'fg.muted'}>
+                            {sort?.column === column ? (sort.direction === 'ascending' ? '↑' : '↓') : '↕'}
+                          </Box>
+                        </Button>
+                      </Table.ColumnHeader>
+                    ))}
+                  </Table.Row>
+                </Table.Header>
+                <Table.Body>
+                  {sortedFindings.map(({ finding, index }) => (
+                    <Table.Row key={index}>
+                      {columns.map((column) => (
+                        <Table.Cell key={column} px="4" py="3" verticalAlign="top" whiteSpace={['notes', 'entity', 'sourceUrl'].includes(column) ? 'pre-wrap' : 'nowrap'} overflowWrap={['notes', 'entity', 'sourceUrl'].includes(column) ? 'anywhere' : 'normal'}>
+                          {column === 'observedAt' ? (
+                            <Tooltip.Root openDelay={300} lazyMount unmountOnExit>
+                              <Tooltip.Trigger asChild>
+                                <Box as="span" tabIndex={0} display="inline-block" borderRadius="sm" _focusVisible={{ outline: '2px solid', outlineColor: 'blue.500', outlineOffset: '2px' }}>
+                                  {formatObservedAt(finding[column])}
+                                </Box>
+                              </Tooltip.Trigger>
+                              <Portal>
+                                <Tooltip.Positioner>
+                                  <Tooltip.Content>
+                                    <Tooltip.Arrow>
+                                      <Tooltip.ArrowTip />
+                                    </Tooltip.Arrow>
+                                    {formatValue(finding[column])}
+                                  </Tooltip.Content>
+                                </Tooltip.Positioner>
+                              </Portal>
+                            </Tooltip.Root>
+                          ) : column === 'caseId' && Array.isArray(finding[column])
+                            ? finding[column].map(formatValue).join(', ')
+                            : formatValue(finding[column])}
+                        </Table.Cell>
+                      ))}
+                    </Table.Row>
+                  ))}
+                </Table.Body>
+              </Table.Root>
+            </Table.ScrollArea>
+          </>
+        )}
+      </Box>
     </Box>
   )
 }
