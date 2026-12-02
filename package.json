@@ -7,7 +7,10 @@
     "dev": "vite",
     "build": "tsc -b && vite build",
     "lint": "eslint .",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "test": "node --experimental-strip-types --test server/*.test.ts",
+    "dev:server": "node --watch --experimental-strip-types server/index.ts",
+    "start": "node --experimental-strip-types server/index.ts"
   },
   "dependencies": {
     "@chakra-ui/react": "^3.36.0",

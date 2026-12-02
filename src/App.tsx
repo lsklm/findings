@@ -1,34 +1,19 @@
-import { useEffect, useMemo, useState } from 'react'
-import { compareFindings, type FindingSort } from './sortFindings'
-import { matchesFinding } from './matchesFinding'
+import { useEffect, useRef, useState } from 'react'
+import type { FindingSort } from '../shared/sortFindings'
+import { FindingDetails } from './FindingDetails'
 import { formatObservedAt } from './formatObservedAt'
-import { Box, Button, Flex, Heading, Highlight, Icon, Input, Portal, Table, Text, Tooltip } from '@chakra-ui/react'
+import { chakra, Box, Button, Flex, Heading, Highlight, Icon, Input, NativeSelect, Portal, Table, Text, Tooltip } from '@chakra-ui/react'
 
-type Finding = Record<string, unknown>
+import { type Finding } from '../shared/findings'
 
 const columnLabels: Record<string, string> = {
   id: 'ID',
-  caseId: 'Case ID',
+  caseIds: 'Case ID',
   entity: 'Entity',
   type: 'Type',
   sourceUrl: 'Source URL',
   observedAt: 'Observed at (EET/EEST)',
   notes: 'Notes',
-}
-
-function parseFindings(data: unknown): Finding[] {
-  const records =
-    typeof data === 'object' && data !== null && 'findings' in data
-      ? data.findings
-      : data
-
-  if (!Array.isArray(records) || records.some(
-    (record) => typeof record !== 'object' || record === null || Array.isArray(record),
-  )) {
-    throw new Error('Expected an array of records or an object containing a findings array.')
-  }
-
-  return records as Finding[]
 }
 
 function formatValue(value: unknown): string {
@@ -37,8 +22,13 @@ function formatValue(value: unknown): string {
 }
 
 function App() {
+  const [selectedFinding, setSelectedFinding] = useState<Finding | null>(null)
+  const detailTrigger = useRef<HTMLButtonElement | null>(null)
   const [findings, setFindings] = useState<Finding[]>([])
   const [query, setQuery] = useState('')
+  const [type, setType] = useState('')
+  const [availableTypes, setAvailableTypes] = useState<string[]>([])
+  const [totalRecords, setTotalRecords] = useState(0)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
 
@@ -52,17 +42,16 @@ function App() {
 
     async function loadFindings() {
       try {
-        const response = await fetch(`${import.meta.env.BASE_URL}findings.json`, {
-          signal: controller.signal,
-        })
-        if (!response.ok) {
-          throw new Error(`Could not load findings.json (HTTP ${response.status}).`)
+        const params = new URLSearchParams({ q: query, sortBy: sort?.column ?? 'observedAt', sortDirection: sort?.direction ?? 'descending' })
+        if (type) params.set('type', type)
+        const response = await fetch(`/api/findings?${params}`, { signal: controller.signal })
+        if (!response.ok) throw new Error(`Could not load findings (HTTP ${response.status}).`)
+        const data = await response.json() as { findings: Finding[]; totalRecords: number; availableTypes: string[] }
+        if (!controller.signal.aborted) {
+          setFindings(data.findings)
+          setTotalRecords(data.totalRecords)
+          setAvailableTypes(data.availableTypes)
         }
-        if (!response.headers.get('content-type')?.includes('application/json')) {
-          throw new Error('Could not load findings.json. Place the JSON file in the public folder.')
-        }
-        const data: unknown = await response.json()
-        if (!controller.signal.aborted) setFindings(parseFindings(data))
       } catch (cause) {
         if (!controller.signal.aborted) {
           setError(cause instanceof Error ? cause.message : 'Could not load findings.json.')
@@ -72,19 +61,20 @@ function App() {
       }
     }
 
-    void loadFindings()
-    return () => controller.abort()
-  }, [])
+    const timer = setTimeout(() => {
+      setLoading(true)
+      setError(null)
+      void loadFindings()
+    }, 200)
+    return () => {
+      clearTimeout(timer)
+      controller.abort()
+    }
+  }, [query, sort, type])
 
-  const columns = [...new Set(findings.flatMap((finding) => Object.keys(finding)))]
+  const columns = Object.keys(columnLabels)
 
-  const sortedFindings = useMemo(() => {
-    const rows = findings
-      .map((finding, index) => ({ finding, index }))
-      .filter(({ finding }) => matchesFinding(finding, query))
-    if (sort) rows.sort((a, b) => compareFindings(a.finding, b.finding, sort))
-    return rows
-  }, [findings, sort, query])
+  const sortedFindings = findings.map((finding, index) => ({ finding, index }))
 
   function toggleSort(column: string) {
     setSort((current) => ({
@@ -156,18 +146,32 @@ function App() {
           _focusVisible={{ outline: 'none', boxShadow: 'none' }}
         />
       </Flex>
+      <Flex maxWidth="592px" mx="auto" mt="3" align="center" gap="3">
+        <chakra.label htmlFor="finding-type" fontSize="sm" fontWeight="medium">Type</chakra.label>
+        <NativeSelect.Root width="auto" minWidth="180px" bg="white">
+          <NativeSelect.Field id="finding-type" value={type} onChange={(event) => setType(event.target.value)}>
+            <option value="">All types</option>
+            {availableTypes.map((value) => (
+              <option key={value} value={value}>
+                {{ ip: 'IP address', domain: 'Domain', email: 'Email', handle: 'Username', alias: 'Alias', wallet: 'Crypto wallet', url: 'URL' }[value] ?? value}
+              </option>
+            ))}
+          </NativeSelect.Field>
+          <NativeSelect.Indicator />
+        </NativeSelect.Root>
+      </Flex>
       <Box mt="10" aria-busy={loading}>
         {loading ? (
           <Text role="status" color="fg.muted">Loading findings…</Text>
         ) : error ? (
           <Text role="alert" color="red.600">{error}</Text>
-        ) : findings.length === 0 ? (
+        ) : totalRecords === 0 ? (
           <Text role="status" color="fg.muted">No findings in the file.</Text>
         ) : (
           <>
             <Text id="findings-count" role="status" mb="3" fontSize="sm" fontWeight="medium">
-              {query.trim()
-                ? `Matching findings (${sortedFindings.length} of ${findings.length})`
+              {query.trim() || type
+                ? `Matching findings (${sortedFindings.length} of ${totalRecords})`
                 : `All findings (${findings.length})`}
             </Text>
             <Table.ScrollArea borderWidth="1px" borderRadius="lg" bg="white">
@@ -198,7 +202,7 @@ function App() {
                   {sortedFindings.length === 0 && (
                     <Table.Row>
                       <Table.Cell colSpan={columns.length} px="4" py="8" textAlign="center" color="fg.muted">
-                        No findings match your search.
+                        No findings match your search and filters.
                       </Table.Cell>
                     </Table.Row>
                   )}
@@ -206,7 +210,22 @@ function App() {
                     <Table.Row key={index}>
                       {columns.map((column) => (
                         <Table.Cell key={column} px="4" py="3" verticalAlign="top" whiteSpace={['notes', 'entity', 'sourceUrl'].includes(column) ? 'pre-wrap' : 'nowrap'} overflowWrap={['notes', 'entity', 'sourceUrl'].includes(column) ? 'anywhere' : 'normal'}>
-                          {column === 'observedAt' ? (
+                          {column === 'id' ? (
+                            <Button
+                              variant="plain"
+                              height="auto"
+                              p="0"
+                              color="blue.600"
+                              fontSize="inherit"
+                              aria-label={`View finding ${finding.id}: ${finding.entity}`}
+                              onClick={(event) => {
+                                detailTrigger.current = event.currentTarget
+                                setSelectedFinding(finding)
+                              }}
+                            >
+                              {finding.id}
+                            </Button>
+                          ) : column === 'observedAt' ? (
                             <Tooltip.Root openDelay={300} lazyMount unmountOnExit>
                               <Tooltip.Trigger asChild>
                                 <Box as="span" tabIndex={0} display="inline-block" borderRadius="sm" _focusVisible={{ outline: '2px solid', outlineColor: 'blue.500', outlineOffset: '2px' }}>
@@ -219,23 +238,23 @@ function App() {
                                     <Tooltip.Arrow>
                                       <Tooltip.ArrowTip />
                                     </Tooltip.Arrow>
-                                    {formatValue(finding[column])}
+                                    {formatValue(finding.original.observedAt)}
                                   </Tooltip.Content>
                                 </Tooltip.Positioner>
                               </Portal>
                             </Tooltip.Root>
-                          ) : ['caseId', 'entity', 'notes'].includes(column) && query.trim() ? (
+                          ) : ['caseIds', 'entity', 'notes'].includes(column) && query.trim() ? (
                             <Highlight
                               query={query.trim().normalize('NFC')}
                               ignoreCase
                               matchAll
                               styles={{ bg: 'yellow.200', color: 'gray.900', borderRadius: 'sm' }}
                             >
-                              {(column === 'caseId' && Array.isArray(finding[column])
+                              {(column === 'caseIds' && Array.isArray(finding[column])
                                 ? finding[column].map(formatValue).join(', ')
                                 : formatValue(finding[column])).normalize('NFC')}
                             </Highlight>
-                          ) : column === 'caseId' && Array.isArray(finding[column])
+                          ) : column === 'caseIds' && Array.isArray(finding[column])
                             ? finding[column].map(formatValue).join(', ')
                             : formatValue(finding[column])}
                         </Table.Cell>
@@ -248,6 +267,11 @@ function App() {
           </>
         )}
       </Box>
+      <FindingDetails
+        finding={selectedFinding}
+        onClose={() => setSelectedFinding(null)}
+        returnFocus={() => detailTrigger.current}
+      />
     </Box>
   )
 }

@@ -12,6 +12,7 @@ function sortValue(value: unknown, column: string): string | number | null {
     const timestamp = new Date(value).getTime()
     return Number.isFinite(timestamp) ? timestamp : null
   }
+  if (column === 'caseIds' && Array.isArray(value)) return value.join(', ')
   if (typeof value === 'number') return Number.isFinite(value) ? value : null
   return typeof value === 'object' ? JSON.stringify(value) : String(value)
 }
