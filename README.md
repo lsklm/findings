@@ -67,7 +67,7 @@ use `npm start` for the integrated app.
 Example: `/api/findings?q=beaconing&type=ip&sortBy=observedAt&sortDirection=descending`.
 
 Only `dist/index.html` and `dist/assets/` are served as static files. Source data
-is accessed through the API. Podman packaging remains pending.
+is accessed through the API. The Containerfile packages the frontend, HTTP API and MCP endpoint together.
 
 ## Normalization decisions
 
@@ -211,3 +211,74 @@ Tests use actual Node readable streams and the `/mcp` request listener without
 binding a port. A live external-client interoperability test has not been run
 in the restricted implementation environment. The curl example above provides
 a live check once the server is running locally.
+
+
+## Run with Podman
+
+Install Podman first. On macOS or Windows, initialize a machine once with
+`podman machine init` if none exists, then run `podman machine start`. Linux
+can run Podman directly. `podman info` should succeed before building.
+
+From the repository root:
+
+```sh
+podman build --format docker -t localhost/investigation-findings .
+podman run --rm --name investigation-findings \
+  -p 127.0.0.1:3000:3000 \
+  localhost/investigation-findings
+```
+
+Open http://127.0.0.1:3000. The API and MCP endpoint are available on the same
+port at `/api` and `/mcp`. Stop with Ctrl+C, or from another terminal:
+
+```sh
+podman stop investigation-findings
+```
+
+The image listens on `0.0.0.0` inside the container; the example publishes only
+on the host loopback address. The build downloads the Node image and npm
+packages, so it needs registry access. No host Node/npm installation is required.
+The Docker image format is requested to retain the Containerfile HEALTHCHECK;
+Podman builds and runs this format directly.
+
+The multi-stage build runs tests, lint and the production build. The runtime
+contains Node 24, built frontend assets, server/shared code, and the dataset.
+It runs as the non-root `node` user, with no npm dependencies or development
+server in the runtime image. Node runs directly as the container process and
+handles termination signals. The Node 24 base tag receives updates; pin its
+image digest if byte-for-byte build reproducibility is needed.
+
+The source data is copied into the image; rebuild after editing it. No writable
+volume is required. `.containerignore` excludes local dependencies, build output,
+Git metadata and local environment/credential files from the build context.
+
+### Container verification
+
+```sh
+# Builds a test image, starts a temporary container, checks it, then stops it:
+sh scripts/test-container.sh
+
+# Equivalent command when npm is installed:
+npm run container:test
+```
+
+The smoke test checks non-root execution, startup health, frontend assets,
+filtered HTTP results, duplicate-ID errors, and identical MCP search results.
+It also executes the image healthcheck. The test container is cleaned up;
+`localhost/investigation-findings:test` remains available for inspection.
+
+For a manually started container:
+
+```sh
+podman healthcheck run investigation-findings
+curl --fail http://127.0.0.1:3000/api/health
+```
+
+Use the MCP curl example above to check `/mcp` through the published host port.
+Pass `-e MCP_TOKEN` to `podman run` to forward an already-exported token, or
+`-e MCP_ALLOWED_ORIGINS=...` for custom browser origins. If mapping a different
+host port, include that origin in the allowlist.
+
+**Verification status:** local unit/handler tests, build and lint were run.
+Podman is not installed in the implementation environment, so the image build
+and live container smoke test still need to be run on a Podman-enabled machine.

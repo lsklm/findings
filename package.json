@@ -10,7 +10,9 @@
     "preview": "vite preview",
     "test": "node --experimental-strip-types --test server/*.test.ts",
     "dev:server": "node --watch --experimental-strip-types server/index.ts",
-    "start": "node --experimental-strip-types server/index.ts"
+    "start": "node --experimental-strip-types server/index.ts",
+    "container:build": "podman build --format docker -t localhost/investigation-findings .",
+    "container:test": "sh scripts/test-container.sh"
   },
   "dependencies": {
     "@chakra-ui/react": "^3.36.0",
