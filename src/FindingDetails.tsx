@@ -1,15 +1,7 @@
 import { Box, Button, Dialog, Link, Portal, Stack, Text } from '@chakra-ui/react'
 import type { Finding } from '../shared/findings'
 import { formatObservedAt } from './formatObservedAt'
-
-function sourceLink(value: string): string | undefined {
-  try {
-    const url = new URL(value)
-    return ['http:', 'https:'].includes(url.protocol) ? url.href : undefined
-  } catch {
-    return undefined
-  }
-}
+import { sourceLink } from './sourceLink'
 
 export function FindingDetails({ finding, onClose, returnFocus }: {
   finding: Finding | null
@@ -24,7 +16,6 @@ export function FindingDetails({ finding, onClose, returnFocus }: {
     ['Type', finding.type],
     ['Observed at (EET/EEST)', formatObservedAt(finding.observedAt)],
     ['Observed at (UTC)', finding.observedAt ?? '—'],
-    ['Notes', finding.notes || '—'],
   ] : []
 
   return (
@@ -32,7 +23,7 @@ export function FindingDetails({ finding, onClose, returnFocus }: {
       open={finding !== null}
       onOpenChange={({ open }) => { if (!open) onClose() }}
       finalFocusEl={returnFocus}
-      size="lg"
+      size="xl"
       scrollBehavior="inside"
       lazyMount
       unmountOnExit
@@ -41,23 +32,27 @@ export function FindingDetails({ finding, onClose, returnFocus }: {
         <Dialog.Backdrop />
         <Dialog.Positioner>
           <Dialog.Content mx="4">
-            <Dialog.Header>
+            <Dialog.Header borderBottomWidth="1px" pb="5">
               <Stack gap="1">
                 <Dialog.Title>Finding {finding?.id}</Dialog.Title>
                 <Dialog.Description>Details for the selected record.</Dialog.Description>
               </Stack>
             </Dialog.Header>
-            <Dialog.Body>
-              <Stack as="dl" gap="4">
+            <Dialog.Body py="6">
+              <Box as="dl" display="grid" gridTemplateColumns={{ base: '1fr', md: '1fr 1fr' }} gap="5">
                 {fields.map(([label, value]) => (
-                  <Box key={label}>
-                    <Text as="dt" fontSize="sm" fontWeight="semibold" color="fg.muted">{label}</Text>
-                    <Text as="dd" whiteSpace="pre-wrap" overflowWrap="anywhere">{value}</Text>
+                  <Box key={label} minWidth="0">
+                    <Text as="dt" mb="1" fontSize="sm" fontWeight="semibold" color="fg.muted">{label}</Text>
+                    <Text as="dd" lineHeight="1.7" whiteSpace="pre-wrap" overflowWrap="anywhere">{value}</Text>
                   </Box>
                 ))}
-                <Box>
-                  <Text as="dt" fontSize="sm" fontWeight="semibold" color="fg.muted">Source URL</Text>
-                  <Box as="dd" overflowWrap="anywhere">
+                <Box gridColumn="1 / -1" p="4" bg="gray.50" borderRadius="md">
+                  <Text as="dt" mb="2" fontSize="sm" fontWeight="semibold" color="fg.muted">Notes</Text>
+                  <Text as="dd" lineHeight="1.8" whiteSpace="pre-wrap" overflowWrap="anywhere">{finding?.notes || 'No notes provided.'}</Text>
+                </Box>
+                <Box gridColumn="1 / -1" minWidth="0">
+                  <Text as="dt" mb="1" fontSize="sm" fontWeight="semibold" color="fg.muted">Source URL</Text>
+                  <Box as="dd" lineHeight="1.7" overflowWrap="anywhere">
                     {href ? (
                       <Link href={href} target="_blank" rel="noopener noreferrer" color="blue.600">
                         {finding?.sourceUrl}
@@ -65,15 +60,15 @@ export function FindingDetails({ finding, onClose, returnFocus }: {
                     ) : <Text>{finding?.sourceUrl || 'No source URL provided.'}</Text>}
                   </Box>
                 </Box>
-              </Stack>
-              <Box as="details" mt="6">
-                <Box as="summary" cursor="pointer" fontWeight="semibold">Original record</Box>
-                <Box as="pre" mt="3" p="4" bg="gray.50" borderRadius="md" fontSize="sm" whiteSpace="pre-wrap" overflowWrap="anywhere">
+              </Box>
+              <Box as="section" aria-labelledby="original-record-heading" mt="7" pt="5" borderTopWidth="1px">
+                <Text as="h3" id="original-record-heading" fontSize="lg" fontWeight="semibold">Original record</Text>
+                <Box as="pre" mt="3" p={{ base: '4', md: '5' }} bg="gray.50" borderWidth="1px" borderColor="gray.200" borderRadius="md" fontSize="sm" lineHeight="1.8" whiteSpace="pre-wrap" overflowWrap="anywhere">
                   {finding ? JSON.stringify(finding.original, null, 2) : ''}
                 </Box>
               </Box>
             </Dialog.Body>
-            <Dialog.Footer>
+            <Dialog.Footer borderTopWidth="1px">
               <Dialog.CloseTrigger asChild>
                 <Button variant="outline">Close</Button>
               </Dialog.CloseTrigger>

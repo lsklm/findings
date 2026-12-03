@@ -1,7 +1,7 @@
 # Investigation Findings
 
 A React, TypeScript and Chakra UI app for browsing investigation findings. Supports search by entity, notes and case ID, matching-text highlighting, a type filter, column sorting, and a finding detail dialog. Click a finding ID
-to inspect its normalized fields, source link and expandable original record. Dates display in Estonian format using Europe/Tallinn time; hovering shows the source timestamp.
+to inspect its normalized fields, source link and always-visible original record. Dates display in Estonian format using Europe/Tallinn time; hovering shows the source timestamp.
 
 ## Requirements coverage
 

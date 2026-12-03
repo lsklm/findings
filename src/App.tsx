@@ -2,7 +2,8 @@ import { useEffect, useRef, useState } from 'react'
 import type { FindingSort } from '../shared/sortFindings'
 import { FindingDetails } from './FindingDetails'
 import { formatObservedAt } from './formatObservedAt'
-import { Box, Button, Flex, Heading, Highlight, Icon, Input, NativeSelect, Portal, Table, Text, Tooltip } from '@chakra-ui/react'
+import { Box, Button, Flex, Heading, Highlight, Icon, Input, Link, NativeSelect, Portal, Table, Text, Tooltip } from '@chakra-ui/react'
+import { sourceLink } from './sourceLink'
 
 import { type Finding } from '../shared/findings'
 
@@ -12,7 +13,7 @@ const columnLabels: Record<string, string> = {
   entity: 'Entity',
   type: 'Type',
   sourceUrl: 'Source URL',
-  observedAt: 'Observed at (EET/EEST)',
+  observedAt: 'Observed at',
   notes: 'Notes',
 }
 
@@ -27,14 +28,15 @@ function App() {
   const [findings, setFindings] = useState<Finding[]>([])
   const [query, setQuery] = useState('')
   const [type, setType] = useState('')
+  const [hiddenColumns, setHiddenColumns] = useState<string[]>([])
   const [availableTypes, setAvailableTypes] = useState<string[]>([])
   const [totalRecords, setTotalRecords] = useState(0)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
 
   const [sort, setSort] = useState<FindingSort | null>({
-    column: 'observedAt',
-    direction: 'descending',
+    column: 'id',
+    direction: 'ascending',
   })
 
   useEffect(() => {
@@ -42,7 +44,7 @@ function App() {
 
     async function loadFindings() {
       try {
-        const params = new URLSearchParams({ q: query, sortBy: sort?.column ?? 'observedAt', sortDirection: sort?.direction ?? 'descending' })
+        const params = new URLSearchParams({ q: query, sortBy: sort?.column ?? 'id', sortDirection: sort?.direction ?? 'ascending' })
         if (type) params.set('type', type)
         const response = await fetch(`/api/findings?${params}`, { signal: controller.signal })
         if (!response.ok) throw new Error(`Could not load findings (HTTP ${response.status}).`)
@@ -72,7 +74,7 @@ function App() {
     }
   }, [query, sort, type])
 
-  const columns = Object.keys(columnLabels)
+  const columns = Object.keys(columnLabels).filter((column) => !hiddenColumns.includes(column))
 
   const sortedFindings = findings.map((finding, index) => ({ finding, index }))
 
@@ -172,13 +174,34 @@ function App() {
             <option value="">All types</option>
             {availableTypes.map((value) => (
               <option key={value} value={value}>
-                {{ ip: 'IP address', domain: 'Domain', email: 'Email', handle: 'Username', alias: 'Alias', wallet: 'Crypto wallet', url: 'URL' }[value] ?? value}
+                {{ ip: 'IP address', domain: 'Domain', email: 'Email', handle: 'Handle', alias: 'Alias', wallet: 'Wallet', url: 'URL' }[value] ?? value}
               </option>
             ))}
           </NativeSelect.Field>
           <NativeSelect.Indicator color="#718096" />
         </NativeSelect.Root>
       </Flex>
+      <Box as="fieldset" maxWidth="800px" mx="auto" mt="5" border="0" p="0" minWidth="0">
+        <Text as="legend" mb="2" fontSize="sm" fontWeight="semibold">Show columns</Text>
+        <Flex flexWrap="wrap" columnGap="5" rowGap="2">
+          {Object.entries(columnLabels).map(([column, label]) => (
+            <Flex as="label" key={column} align="center" gap="2" py="1" cursor="pointer" fontSize="sm">
+              <input
+                type="checkbox"
+                checked={!hiddenColumns.includes(column)}
+                onChange={(event) => {
+                  const checked = event.currentTarget.checked
+                  setHiddenColumns((current) => checked
+                    ? current.filter((value) => value !== column)
+                    : [...current, column])
+                }}
+                style={{ width: 16, height: 16, accentColor: '#2563eb' }}
+              />
+              {label}
+            </Flex>
+          ))}
+        </Flex>
+      </Box>
       <Box mt="10" aria-busy={loading}>
         {loading ? (
           <Text role="status" color="fg.muted">Loading findings…</Text>
@@ -193,6 +216,11 @@ function App() {
                 ? `Matching findings (${sortedFindings.length} of ${totalRecords})`
                 : `All findings (${findings.length})`}
             </Text>
+            {columns.length === 0 ? (
+              <Text role="status" p="6" borderWidth="1px" borderRadius="lg" bg="white" color="fg.muted">
+                All columns are hidden. Select a checkbox above to show a column.
+              </Text>
+            ) : (
             <Table.ScrollArea borderWidth="1px" borderRadius="lg" bg="white">
               <Table.Root size="sm" variant="line" tableLayout="auto" aria-labelledby="findings-count">
                 <Table.Header>
@@ -244,6 +272,12 @@ function App() {
                             >
                               {finding.id}
                             </Button>
+                          ) : column === 'sourceUrl' ? (
+                            sourceLink(finding.sourceUrl) ? (
+                              <Link href={sourceLink(finding.sourceUrl)} target="_blank" rel="noopener noreferrer" color="blue.600" display="inline" textDecoration="underline">
+                                {finding.sourceUrl}
+                              </Link>
+                            ) : finding.sourceUrl || '—'
                           ) : column === 'observedAt' ? (
                             <Tooltip.Root openDelay={300} lazyMount unmountOnExit>
                               <Tooltip.Trigger asChild>
@@ -283,6 +317,7 @@ function App() {
                 </Table.Body>
               </Table.Root>
             </Table.ScrollArea>
+            )}
           </>
         )}
       </Box>
