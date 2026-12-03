@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import type { FindingSort } from '../shared/sortFindings'
 import { FindingDetails } from './FindingDetails'
 import { formatObservedAt } from './formatObservedAt'
-import { chakra, Box, Button, Flex, Heading, Highlight, Icon, Input, NativeSelect, Portal, Table, Text, Tooltip } from '@chakra-ui/react'
+import { Box, Button, Flex, Heading, Highlight, Icon, Input, NativeSelect, Portal, Table, Text, Tooltip } from '@chakra-ui/react'
 
 import { type Finding } from '../shared/findings'
 
@@ -107,49 +107,68 @@ function App() {
       >
         Investigation Findings
       </Heading>
-      <Flex
-        as="search"
-        maxWidth="592px"
-        mx="auto"
-        align="center"
-        gap="3"
-        px="4.5"
-        bg="white"
-        borderWidth="1px"
-        borderColor="#d6dce4"
-        borderRadius="xl"
-        boxShadow="0 2px 6px #17212f05"
-        _focusWithin={{ borderColor: '#54749b', outline: '3px solid #54749b20' }}
-      >
-        <Icon boxSize="5" flexShrink="0" color="#718096" aria-hidden="true">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round">
-            <circle cx="10.75" cy="10.75" r="6.75" />
-            <path d="m16 16 4 4" />
-          </svg>
-        </Icon>
-        <Input
-          type="search"
-          name="query"
-          aria-label="Search by case ID, entity or notes"
-          placeholder="Search by case ID, entity or notes…"
-          value={query}
-          onChange={(event) => setQuery(event.target.value)}
-          unstyled
-          width="full"
+      <Flex as="search" maxWidth="800px" mx="auto" gap="3" direction={{ base: 'column', sm: 'row' }}>
+        <Flex
+          flex={{ base: 'none', sm: '1' }}
           minWidth="0"
-          height="auto"
-          py="4.5"
-          px="0"
-          fontSize="md"
-          lineHeight="1.5"
-          _placeholder={{ color: '#748093' }}
-          _focusVisible={{ outline: 'none', boxShadow: 'none' }}
-        />
-      </Flex>
-      <Flex maxWidth="592px" mx="auto" mt="3" align="center" gap="3">
-        <chakra.label htmlFor="finding-type" fontSize="sm" fontWeight="medium">Type</chakra.label>
-        <NativeSelect.Root width="auto" minWidth="180px" bg="white">
-          <NativeSelect.Field id="finding-type" value={type} onChange={(event) => setType(event.target.value)}>
+          height="60px"
+          align="center"
+          gap="3"
+          px="4.5"
+          bg="white"
+          borderWidth="1px"
+          borderColor="#d6dce4"
+          borderRadius="xl"
+          boxShadow="0 2px 6px #17212f05"
+          _focusWithin={{ borderColor: '#54749b', outline: '3px solid #54749b20' }}
+        >
+          <Icon boxSize="5" flexShrink="0" color="#718096" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round">
+              <circle cx="10.75" cy="10.75" r="6.75" />
+              <path d="m16 16 4 4" />
+            </svg>
+          </Icon>
+          <Input
+            type="search"
+            name="query"
+            aria-label="Search by case ID, entity or notes"
+            placeholder="Search by case ID, entity or notes…"
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            unstyled
+            width="full"
+            minWidth="0"
+            height="full"
+            py="0"
+            px="0"
+            border="0"
+            borderRadius="0"
+            bg="transparent"
+            appearance="none"
+            fontSize="md"
+            lineHeight="1.5"
+            _placeholder={{ color: '#748093' }}
+            _focusVisible={{ outline: 'none', boxShadow: 'none' }}
+          />
+        </Flex>
+        <NativeSelect.Root width={{ base: 'full', sm: '200px' }} flexShrink="0">
+          <NativeSelect.Field
+            id="finding-type"
+            aria-label="Filter by type"
+            value={type}
+            onChange={(event) => setType(event.target.value)}
+            height="60px"
+            ps="4.5"
+            pe="10"
+            bg="white"
+            borderWidth="1px"
+            borderColor="#d6dce4"
+            borderRadius="xl"
+            boxShadow="0 2px 6px #17212f05"
+            fontSize="md"
+            color={type ? '#17212f' : '#748093'}
+            _focusVisible={{ borderColor: '#54749b', outline: '3px solid #54749b20' }}
+          >
             <option value="">All types</option>
             {availableTypes.map((value) => (
               <option key={value} value={value}>
@@ -157,7 +176,7 @@ function App() {
               </option>
             ))}
           </NativeSelect.Field>
-          <NativeSelect.Indicator />
+          <NativeSelect.Indicator color="#718096" />
         </NativeSelect.Root>
       </Flex>
       <Box mt="10" aria-busy={loading}>
