@@ -4,6 +4,12 @@ import { matchesFinding } from '../shared/matchesFinding.ts'
 import { compareFindings } from '../shared/sortFindings.ts'
 import { formatObservedAt } from '../src/formatObservedAt.ts'
 
+test('search matches full and partial finding IDs, ignoring case', () => {
+  assert(matchesFinding({ id: 'F-10327' }, '  f-10327  '))
+  assert(matchesFinding({ id: 'F-10327' }, '10327'))
+  assert(!matchesFinding({ id: 'F-10327' }, 'F-99999'))
+})
+
 test('search preserves Estonian accents, normalizes Unicode and treats queries as literal text', () => {
   assert(matchesFinding({entity: 'Öökull'}, '  ÖÖK  '))
   assert(matchesFinding({entity: 'O\u0308o\u0308kull'}, 'ÖÖK'))

@@ -133,8 +133,8 @@ function App() {
           <Input
             type="search"
             name="query"
-            aria-label="Search by case ID, entity or notes"
-            placeholder="Search by case ID, entity or notes…"
+            aria-label="Search by ID, case ID, entity or notes"
+            placeholder="Search by ID, case ID, entity or notes…"
             value={query}
             onChange={(event) => setQuery(event.target.value)}
             unstyled
@@ -270,7 +270,14 @@ function App() {
                                 setSelectedFinding(finding)
                               }}
                             >
-                              {finding.id}
+                              <Highlight
+                                query={query.trim().normalize('NFC')}
+                                ignoreCase
+                                matchAll
+                                styles={{ bg: 'yellow.200', color: 'gray.900', borderRadius: 'sm' }}
+                              >
+                                {finding.id}
+                              </Highlight>
                             </Button>
                           ) : column === 'sourceUrl' ? (
                             sourceLink(finding.sourceUrl) ? (

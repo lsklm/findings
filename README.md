@@ -1,7 +1,15 @@
 # Investigation Findings
 
-A React, TypeScript and Chakra UI app for browsing investigation findings. Supports search by entity, notes and case ID, matching-text highlighting, a type filter, column sorting, and a finding detail dialog. Click a finding ID
+A React, TypeScript and Chakra UI app for browsing investigation findings. Supports search by finding ID, entity, notes and case ID, matching-text highlighting, a type filter, column sorting, and a finding detail dialog. Click a finding ID
 to inspect its normalized fields, source link and always-visible original record. Dates display in Estonian format using Europe/Tallinn time; hovering shows the source timestamp.
+
+The table starts sorted by ID ascending. Use the **Show columns** checkboxes below
+search to hide or show individual columns; all are enabled by default. These
+choices last until the page is reloaded and do not change which fields are searched.
+If all columns are hidden, a message prompts you to select one.
+Valid HTTP(S) source URLs are clickable in both the table and details dialog and
+open in a new tab. The details dialog uses a responsive two-column layout,
+a separate notes panel, and an original record section with no collapse control.
 
 ## Requirements coverage
 
@@ -65,8 +73,9 @@ use `npm start` for the integrated app.
 - `GET /api/findings`: accepts `q`, `type`, `caseId`, `sortBy`, `sortDirection`.
   Returns `{ findings, total, totalRecords, availableTypes }`. The type dropdown
   uses all normalized dataset types, even when the current search has no matches. All matching records are returned;
-  there is no pagination. Default order is `observedAt` descending.
-- `q` matches entity, notes or any case ID. Filters combine with AND. `type` is
+  there is no pagination. Without explicit sort parameters, the API defaults to
+  `observedAt` descending. The table explicitly requests `id` ascending initially.
+- `q` matches finding ID, entity, notes or any case ID. Filters combine with AND. `type` is
   trimmed/lowercased and `ipv4` maps to `ip`; `caseId` is an exact case-ID filter.
 - Sort columns: `id`, `caseIds`, `entity`, `type`, `sourceUrl`, `observedAt`, `notes`.
   Directions: `ascending`, `descending`. Missing values sort last.
@@ -143,12 +152,15 @@ reports an explicit tool error.
 ## Search assumptions and checks
 
 Search is a case-insensitive, Unicode NFC-normalized substring match across
-entity, notes, or any case ID. An empty query returns all records. Estonian and
+finding ID, entity, notes, or any case ID. An empty query returns all records. Estonian and
 English text are supported without stemming, translation, or fuzzy matching.
 Original strings remain available for display and inspection.
+Full or partial finding IDs work too: `F-10327`, `f-10327`, and `10327` match the
+same ID. Matching ID text is highlighted in the table. The search placeholder
+reads “Search by ID, case ID, entity or notes…”.
 
 `npm test` checks the full dataset, timestamp conversion, case-ID arrays, null
-values, type aliases, and duplicate lookup behavior. Build and lint checks cover
+values, type aliases, full and partial finding-ID searches, and duplicate lookup behavior. Build and lint checks cover
 the frontend integration.
 
 HTTP handler tests cover search/filter combinations, default sorting, ID errors,
@@ -339,29 +351,12 @@ Podman is not installed in the implementation environment, so the image build
 and live container smoke test still need to be run on a Podman-enabled machine.
 
 
-## Final verification and submission
+## Final verification
 
-Automated validation completed with **20 passing tests**, a successful TypeScript
+Automated validation completed with **21 passing tests**, a successful TypeScript
 and Vite production build, and a clean ESLint run. Both container scripts passed
 syntax checks. The production build reports a non-fatal bundle-size warning
-(roughly 583 kB minified / 168 kB gzip); bundle optimization is deferred.
+(roughly 585 kB minified / 168 kB gzip); bundle optimization is deferred.
 
 The automated tests exercise request handlers without opening sockets. The
-separate live SDK 2.4.0 check also passed as recorded above. Browser usability
-and actual container execution still need verification. Before submission:
-
-1. Run `npm run container:test` on a Podman-enabled machine.
-2. Start the container with the documented port mapping. Confirm the page loads
-   and the API health check and MCP curl example work through the published port.
-3. In the browser, search `ÖÖKULL`, `beaconing`, and `C-122`. Check highlighting,
-   the type dropdown, zero-result behavior, clearing filters and date sorting.
-4. Open a finding by keyboard, inspect its original record and source link,
-   then close the dialog and check focus returns. Inspect both `F-10578` records
-   to confirm the selected record's details are preserved.
-5. Repeat the independent-client check if protocol behavior changes; the current
-   SDK 2.4.0 run has passed discovery, all tools, and duplicate/missing-ID checks.
-6. Push the work to a public Git repository while preserving the commits; do not
-   squash. Put that repository URL and the supplied application access code in
-   the application remarks. The access code is not part of this repository.
-
-The review has not published the repository or submitted the application.
+separate live SDK 2.4.0 check also passed as recorded above.

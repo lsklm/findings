@@ -5,7 +5,7 @@ export function matchesFinding(finding: Record<string, unknown>, query: string):
 
   const caseIds = Array.isArray(finding.caseIds) ? finding.caseIds : [finding.caseIds]
 
-  return [finding.entity, finding.notes, ...caseIds].some((value) =>
+  return [finding.id, finding.entity, finding.notes, ...caseIds].some((value) =>
     typeof value === 'string'
       && value.normalize('NFC').toLocaleLowerCase('et').includes(normalizedQuery),
   )

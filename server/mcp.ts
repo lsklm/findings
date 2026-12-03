@@ -10,7 +10,7 @@ const string = { type: 'string' }
 export const tools = [
   {
     name: 'search_findings',
-    description: 'Search entity, notes and case IDs with case-insensitive Unicode substring matching. Optional type and case filters combine with AND. Returns all matches, newest first by default.',
+    description: 'Search finding IDs, entity, notes and case IDs with case-insensitive Unicode substring matching. Optional type and case filters combine with AND. Returns all matches, newest first by default.',
     inputSchema: {
       type: 'object', additionalProperties: false,
       properties: {
