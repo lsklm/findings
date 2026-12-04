@@ -28,6 +28,7 @@ function App() {
   const [findings, setFindings] = useState<Finding[]>([])
   const [query, setQuery] = useState('')
   const [type, setType] = useState('')
+  const [caseId, setCaseId] = useState('')
   const [hiddenColumns, setHiddenColumns] = useState<string[]>([])
   const [availableTypes, setAvailableTypes] = useState<string[]>([])
   const [totalRecords, setTotalRecords] = useState(0)
@@ -46,6 +47,7 @@ function App() {
       try {
         const params = new URLSearchParams({ q: query, sortBy: sort?.column ?? 'id', sortDirection: sort?.direction ?? 'ascending' })
         if (type) params.set('type', type)
+        if (caseId) params.set('caseId', caseId)
         const response = await fetch(`/api/findings?${params}`, { signal: controller.signal })
         if (!response.ok) throw new Error(`Could not load findings (HTTP ${response.status}).`)
         const data = await response.json() as { findings: Finding[]; totalRecords: number; availableTypes: string[] }
@@ -72,7 +74,7 @@ function App() {
       clearTimeout(timer)
       controller.abort()
     }
-  }, [query, sort, type])
+  }, [query, sort, type, caseId])
 
   const columns = Object.keys(columnLabels).filter((column) => !hiddenColumns.includes(column))
 
@@ -181,6 +183,12 @@ function App() {
           <NativeSelect.Indicator color="#718096" />
         </NativeSelect.Root>
       </Flex>
+      {caseId && (
+        <Flex maxWidth="800px" mx="auto" mt="4" align="center" gap="3" flexWrap="wrap">
+          <Text fontSize="sm">Filtering by case: <strong>{caseId}</strong></Text>
+          <Button size="xs" variant="outline" onClick={() => setCaseId('')}>Clear case filter</Button>
+        </Flex>
+      )}
       <Box as="fieldset" maxWidth="800px" mx="auto" mt="5" border="0" p="0" minWidth="0">
         <Text as="legend" mb="2" fontSize="sm" fontWeight="semibold">Show columns</Text>
         <Flex flexWrap="wrap" columnGap="5" rowGap="2">
@@ -212,7 +220,7 @@ function App() {
         ) : (
           <>
             <Text id="findings-count" role="status" mb="3" fontSize="sm" fontWeight="medium">
-              {query.trim() || type
+              {query.trim() || type || caseId
                 ? `Matching findings (${sortedFindings.length} of ${totalRecords})`
                 : `All findings (${findings.length})`}
             </Text>
@@ -279,6 +287,30 @@ function App() {
                                 {finding.id}
                               </Highlight>
                             </Button>
+                          ) : column === 'caseIds' ? (
+                            finding.caseIds.length ? finding.caseIds.map((id, caseIndex) => (
+                              <Box as="span" key={`${id}-${caseIndex}`}>
+                                {caseIndex > 0 && ', '}
+                                <Button
+                                  variant="plain"
+                                  height="auto"
+                                  p="0"
+                                  color="blue.600"
+                                  fontSize="inherit"
+                                  textDecoration="underline"
+                                  aria-label={`Show all findings for case ${id}`}
+                                  onClick={() => {
+                                    setCaseId(id)
+                                    setQuery('')
+                                    setType('')
+                                  }}
+                                >
+                                  <Highlight query={query.trim().normalize('NFC')} ignoreCase matchAll styles={{ bg: 'yellow.200', color: 'gray.900', borderRadius: 'sm' }}>
+                                    {id.normalize('NFC')}
+                                  </Highlight>
+                                </Button>
+                              </Box>
+                            )) : '—'
                           ) : column === 'sourceUrl' ? (
                             sourceLink(finding.sourceUrl) ? (
                               <Link href={sourceLink(finding.sourceUrl)} target="_blank" rel="noopener noreferrer" color="blue.600" display="inline" textDecoration="underline">
@@ -303,20 +335,16 @@ function App() {
                                 </Tooltip.Positioner>
                               </Portal>
                             </Tooltip.Root>
-                          ) : ['caseIds', 'entity', 'notes'].includes(column) && query.trim() ? (
+                          ) : ['entity', 'notes'].includes(column) && query.trim() ? (
                             <Highlight
                               query={query.trim().normalize('NFC')}
                               ignoreCase
                               matchAll
                               styles={{ bg: 'yellow.200', color: 'gray.900', borderRadius: 'sm' }}
                             >
-                              {(column === 'caseIds' && Array.isArray(finding[column])
-                                ? finding[column].map(formatValue).join(', ')
-                                : formatValue(finding[column])).normalize('NFC')}
+                              {formatValue(finding[column]).normalize('NFC')}
                             </Highlight>
-                          ) : column === 'caseIds' && Array.isArray(finding[column])
-                            ? finding[column].map(formatValue).join(', ')
-                            : formatValue(finding[column])}
+                          ) : formatValue(finding[column])}
                         </Table.Cell>
                       ))}
                     </Table.Row>

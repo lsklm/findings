@@ -7,6 +7,10 @@ The table starts sorted by ID ascending. Use the **Show columns** checkboxes bel
 search to hide or show individual columns; all are enabled by default. These
 choices last until the page is reloaded and do not change which fields are searched.
 If all columns are hidden, a message prompts you to select one.
+Click any Case ID in the table to show all findings belonging to that exact case,
+including records with multiple case memberships. Clicking a case clears the
+text search and type filter. The active case appears below search with a
+**Clear case filter** button; subsequent searches and type filters narrow that case.
 Valid HTTP(S) source URLs are clickable in both the table and details dialog and
 open in a new tab. The details dialog uses a responsive two-column layout,
 a separate notes panel, and an original record section with no collapse control.
