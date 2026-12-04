@@ -3,14 +3,20 @@
 A React, TypeScript and Chakra UI app for browsing investigation findings. Supports search by finding ID, entity, notes and case ID, matching-text highlighting, a type filter, column sorting, and a finding detail dialog. Click a finding ID
 to inspect its normalized fields, source link and always-visible original record. Dates display in Estonian format using Europe/Tallinn time; hovering shows the source timestamp.
 
-The table starts sorted by ID ascending. Use the **Show columns** checkboxes below
-search to hide or show individual columns; all are enabled by default. These
+The table starts sorted by ID ascending. Open **Columns** at the top right of the table to show or hide columns using
+the **Show columns** checkboxes; all are enabled by default. These
 choices last until the page is reloaded and do not change which fields are searched.
 If all columns are hidden, a message prompts you to select one.
 Click any Case ID in the table to filter by that exact case, including records
 with multiple case memberships. The current text search and type filter are
 preserved, so all filters combine. The active case appears below search with a
 **Clear case filter** button that clears only the case filter.
+A compact case summary shows its total findings, counts per type, and earliest
+and latest valid observation dates (without times), using Europe/Tallinn. Type
+counts are clickable buttons that apply the type filter while preserving the
+case and search text; clicking the selected type again clears the type filter. Missing or invalid
+dates are counted separately. The summary covers the whole case even when search
+or type filters narrow the table.
 Click a Type value in the table to apply that type in the dropdown, keeping the
 current search and case filter. Choose **All types** to clear the type filter.
 The search field and type selector each show an X clear button when populated.

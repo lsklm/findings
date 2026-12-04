@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
 import type { FindingSort } from '../shared/sortFindings'
 import { FindingDetails } from './FindingDetails'
+import { CaseSummary } from './CaseSummary'
 import { formatObservedAt } from './formatObservedAt'
-import { Box, Button, Flex, Heading, Highlight, Icon, Input, Link, NativeSelect, Portal, Skeleton, Table, Text, Tooltip } from '@chakra-ui/react'
+import { Box, Button, Flex, Heading, Highlight, Icon, Input, Link, NativeSelect, Popover, Portal, Skeleton, Table, Text, Tooltip } from '@chakra-ui/react'
 import { sourceLink } from './sourceLink'
 
 import { type Finding } from '../shared/findings'
@@ -242,14 +243,35 @@ function App() {
         </Box>
       </Flex>
       {caseId && (
-        <Flex maxWidth="800px" mx="auto" mt="4" align="center" gap="3" flexWrap="wrap">
-          <Text fontSize="sm">Filtering by case: <strong>{caseId}</strong></Text>
-          <Button size="xs" variant="outline" onClick={() => setCaseId('')}>Clear case filter</Button>
-        </Flex>
+        <Box maxWidth="800px" mx="auto">
+        <CaseSummary key={caseId} caseId={caseId} onClear={() => setCaseId('')} selectedType={type} onTypeSelect={setType} />
+        </Box>
       )}
-      <Box as="fieldset" maxWidth="800px" mx="auto" mt="5" border="0" p="0" minWidth="0">
-        <Text as="legend" mx="auto" mb="2" textAlign="center" fontSize="sm" fontWeight="semibold">Show columns</Text>
-        <Flex flexWrap="wrap" justify="center" columnGap="5" rowGap="2">
+      <Box mt="10" aria-busy={loading}>
+        <Flex align="center" justify="space-between" gap="3" mb="3">
+          {loading ? <Skeleton height="5" width="44" /> : (
+            <Text id="findings-count" role="status" fontSize="sm" fontWeight="medium">
+              {error ? 'Findings' : query.trim() || type || caseId
+                ? `Matching findings (${sortedFindings.length} of ${totalRecords})`
+                : `All findings (${findings.length})`}
+            </Text>
+          )}
+          <Popover.Root positioning={{ placement: 'bottom-end' }}>
+            <Popover.Trigger asChild>
+              <Button size="sm" variant="outline" boxSize="9" p="0" aria-label="Show columns" title="Show columns">
+                <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round">
+                  <rect x="3" y="4" width="18" height="16" rx="2" />
+                  <path d="M9 4v16M15 4v16" />
+                </svg>
+              </Button>
+            </Popover.Trigger>
+            <Portal>
+              <Popover.Positioner>
+                <Popover.Content width="240px" maxWidth="calc(100vw - 32px)">
+                  <Popover.Body p="4">
+      <Box as="fieldset" border="0" p="0" minWidth="0">
+        <Text as="legend" mb="3" fontSize="sm" fontWeight="semibold">Show columns</Text>
+        <Flex direction="column" gap="2">
           {Object.entries(columnLabels).map(([column, label]) => (
             <Flex as="label" key={column} align="center" gap="2" py="1" cursor="pointer" fontSize="sm">
               <input
@@ -268,12 +290,16 @@ function App() {
           ))}
         </Flex>
       </Box>
-      <Box mt="10" aria-busy={loading}>
+                  </Popover.Body>
+                </Popover.Content>
+              </Popover.Positioner>
+            </Portal>
+          </Popover.Root>
+        </Flex>
         {loading ? (
           <>
             <Text role="status" srOnly>Loading findings…</Text>
             <Box aria-hidden="true">
-              <Skeleton height="5" width="44" mb="3" />
               {columns.length > 0 ? (
                 <Table.ScrollArea borderWidth="1px" borderRadius="lg" bg="white">
                   <Table.Root size="sm" tableLayout="auto">
@@ -312,14 +338,10 @@ function App() {
           <Text role="status" color="fg.muted">No findings in the file.</Text>
         ) : (
           <>
-            <Text id="findings-count" role="status" mb="3" fontSize="sm" fontWeight="medium">
-              {query.trim() || type || caseId
-                ? `Matching findings (${sortedFindings.length} of ${totalRecords})`
-                : `All findings (${findings.length})`}
-            </Text>
+
             {columns.length === 0 ? (
               <Text role="status" p="6" borderWidth="1px" borderRadius="lg" bg="white" color="fg.muted">
-                All columns are hidden. Select a checkbox above to show a column.
+                All columns are hidden. Open Columns to show a column.
               </Text>
             ) : (
             <Table.ScrollArea borderWidth="1px" borderRadius="lg" bg="white">
