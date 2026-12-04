@@ -44,10 +44,10 @@ export function CaseSummary({ caseId, onClear, selectedType, onTypeSelect }: {
   }
 
   return (
-    <Box as="section" aria-label={`Summary for case ${caseId}`} mt="3" p="4" bg="blue.50" borderWidth="1px" borderColor="#d6dce4" borderRadius="lg" fontSize="sm">
+    <Box as="section" aria-label={`Summary for case ${caseId}`} mt="3" p="4" bg="summary" borderWidth="1px" borderColor="line" borderRadius="lg" fontSize="sm">
       <Flex align="center" justify="space-between" gap="3" flexWrap="wrap" mb="3">
         <Text as="h2" fontSize="lg" fontWeight="semibold">Filtering by case: {caseId}</Text>
-        <Button size="xs" variant="outline" bg="white" _hover={{ bg: 'blue.100', borderColor: 'blue.300' }} onClick={onClear}>Clear case filter</Button>
+        <Button size="xs" variant="outline" onClick={onClear}>Clear case filter</Button>
       </Flex>
       {error ? <Text role="alert">Could not load the case summary.</Text> : records === null ? (
         <Box aria-busy="true">
@@ -64,10 +64,6 @@ export function CaseSummary({ caseId, onClear, selectedType, onTypeSelect }: {
                 key={type}
                 size="xs"
                 variant="outline"
-                color="#526175"
-                bg={selectedType === type ? '#e2e8f0' : 'white'}
-                borderColor={selectedType === type ? '#94a3b8' : '#d6dce4'}
-                _hover={{ bg: '#e2e8f0', color: '#17212f', borderColor: '#94a3b8' }}
                 aria-label={selectedType === type ? `Clear type filter ${type}` : `Filter by type ${type}: ${count} findings`}
                 aria-pressed={selectedType === type}
                 onClick={() => onTypeSelect(selectedType === type ? '' : type)}

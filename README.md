@@ -1,5 +1,8 @@
 # Investigation Findings
 
+The dark mode switch at the top right changes the page, table, filters and dialogs.
+It initially follows the system preference and saves your choice in this browser.
+
 A React, TypeScript and Chakra UI app for browsing investigation findings. Supports search by finding ID, entity, notes and case ID, matching-text highlighting, a type filter, column sorting, and a finding detail dialog. Click a finding ID
 to inspect its normalized fields, source link and always-visible original record. Dates display in Estonian format using Europe/Tallinn time; hovering shows the source timestamp.
 

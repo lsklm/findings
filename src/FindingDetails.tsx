@@ -40,19 +40,19 @@ export function FindingDetails({ finding, onClose, returnFocus }: {
               <Box as="dl" display="grid" gridTemplateColumns={{ base: '1fr', md: '1fr 1fr' }} columnGap="5" rowGap="3">
                 {fields.map(([label, value]) => (
                   <Box key={label} minWidth="0">
-                    <Text as="dt" mb="0" fontSize="sm" fontWeight="semibold" color="fg.muted">{label}</Text>
+                    <Text as="dt" mb="0" fontSize="sm" fontWeight="semibold" color="ink">{label}</Text>
                     <Text as="dd" lineHeight="1.7" whiteSpace="pre-wrap" overflowWrap="anywhere">{value}</Text>
                   </Box>
                 ))}
-                <Box gridColumn="1 / -1" p="4" bg="gray.50" borderRadius="md">
-                  <Text as="dt" mb="2" fontSize="sm" fontWeight="semibold" color="fg.muted">Notes</Text>
+                <Box gridColumn="1 / -1" p="4" bg="bg.subtle" borderRadius="md">
+                  <Text as="dt" mb="2" fontSize="sm" fontWeight="semibold" color="ink">Notes</Text>
                   <Text as="dd" lineHeight="1.8" whiteSpace="pre-wrap" overflowWrap="anywhere">{finding?.notes || 'No notes provided.'}</Text>
                 </Box>
                 <Box gridColumn="1 / -1" minWidth="0">
-                  <Text as="dt" mb="1" fontSize="sm" fontWeight="semibold" color="fg.muted">Source URL</Text>
+                  <Text as="dt" mb="1" fontSize="sm" fontWeight="semibold" color="ink">Source URL</Text>
                   <Box as="dd" lineHeight="1.7" overflowWrap="anywhere">
                     {href ? (
-                      <Link href={href} target="_blank" rel="noopener noreferrer" color="blue.600" textDecoration="none" _hover={{ textDecoration: 'underline' }}>
+                      <Link href={href} target="_blank" rel="noopener noreferrer" color="fg.info" textDecoration="none" _hover={{ textDecoration: 'underline' }}>
                         {finding?.sourceUrl}
                       </Link>
                     ) : <Text>{finding?.sourceUrl || 'No source URL provided.'}</Text>}
@@ -61,7 +61,7 @@ export function FindingDetails({ finding, onClose, returnFocus }: {
               </Box>
               <Box as="section" aria-labelledby="original-record-heading" mt="7" pt="5" borderTopWidth="1px">
                 <Text as="h3" id="original-record-heading" fontSize="lg" fontWeight="semibold">Original record</Text>
-                <Box as="pre" mt="3" p={{ base: '4', md: '5' }} bg="gray.50" borderWidth="1px" borderColor="gray.200" borderRadius="md" fontSize="sm" lineHeight="1.8" whiteSpace="pre-wrap" overflowWrap="anywhere">
+                <Box as="pre" mt="3" p={{ base: '4', md: '5' }} bg="bg.subtle" borderWidth="1px" borderColor="border" borderRadius="md" fontSize="sm" lineHeight="1.8" whiteSpace="pre-wrap" overflowWrap="anywhere">
                   {finding ? JSON.stringify(finding.original, null, 2) : ''}
                 </Box>
               </Box>

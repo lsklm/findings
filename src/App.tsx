@@ -5,6 +5,7 @@ import { CaseSummary } from './CaseSummary'
 import { formatObservedAt } from './formatObservedAt'
 import { Box, Button, Flex, Heading, Highlight, Icon, Input, Link, NativeSelect, Popover, Portal, Skeleton, Table, Text, Tooltip } from '@chakra-ui/react'
 import { sourceLink } from './sourceLink'
+import { applyColorMode } from './colorMode'
 
 import { type Finding } from '../shared/findings'
 
@@ -24,6 +25,7 @@ function formatValue(value: unknown): string {
 }
 
 function App() {
+  const [darkMode, setDarkMode] = useState(() => document.documentElement.classList.contains('dark'))
   const [selectedFinding, setSelectedFinding] = useState<Finding | null>(null)
   const detailTrigger = useRef<HTMLElement | null>(null)
   const searchInput = useRef<HTMLInputElement | null>(null)
@@ -95,17 +97,37 @@ function App() {
   return (
     <Box
       as="main"
+      position="relative"
       width="full"
       maxWidth="1200px"
       mx="auto"
-      pt="clamp(48px, 10vh, 100px)"
+      pt="clamp(76px, 10vh, 100px)"
       px="6"
       pb="12"
     >
+      <Button
+        position="absolute" top="4" right="6" size="sm" variant="outline" boxSize="9" p="0" role="switch" aria-checked={darkMode} aria-label="Dark mode"
+        title={darkMode ? 'Switch to light mode' : 'Switch to dark mode'}
+        onClick={() => {
+          const next = !darkMode
+          setDarkMode(next)
+          applyColorMode(next)
+          try { localStorage.setItem('findings-color-mode', next ? 'dark' : 'light') } catch { /* Keep the toggle usable without storage. */ }
+        }}
+      >
+        <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round">
+          {!darkMode ? (
+            <>
+              <circle cx="12" cy="12" r="4" />
+              <path d="M12 2v2m0 16v2M2 12h2m16 0h2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42" />
+            </>
+          ) : <path d="M20.9 13A9 9 0 0 1 11 3.1 9 9 0 1 0 20.9 13Z" />}
+        </svg>
+      </Button>
       <Heading
         as="h1"
         mb="8"
-        color="#17212f"
+        color="ink"
         fontSize="clamp(28px, 5vw, 40px)"
         fontWeight="600"
         lineHeight="1.2"
@@ -122,14 +144,14 @@ function App() {
           align="center"
           gap="3"
           px="4.5"
-          bg="white"
+          bg="surface"
           borderWidth="1px"
-          borderColor="#d6dce4"
+          borderColor="line"
           borderRadius="xl"
           boxShadow="0 2px 6px #17212f05"
           _focusWithin={{ borderColor: '#54749b', outline: '3px solid #54749b20' }}
         >
-          <Icon boxSize="5" flexShrink="0" color="#718096" aria-hidden="true">
+          <Icon boxSize="5" flexShrink="0" color="fg.muted" aria-hidden="true">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round">
               <circle cx="10.75" cy="10.75" r="6.75" />
               <path d="m16 16 4 4" />
@@ -156,23 +178,21 @@ function App() {
             css={{ '&::-webkit-search-cancel-button': { display: 'none' } }}
             fontSize="md"
             lineHeight="1.5"
-            _placeholder={{ color: '#748093' }}
+            _placeholder={{ color: 'fg.muted' }}
             _focusVisible={{ outline: 'none', boxShadow: 'none' }}
           />
           {query && (
             <Button
               type="button"
-              variant="ghost"
+              variant="outline"
               size="sm"
               boxSize="9"
               minWidth="9"
               p="0"
-              borderRadius="md"
               display="inline-flex"
               alignItems="center"
               justifyContent="center"
               flexShrink="0"
-              color="#526175"
               aria-label="Clear search"
               title="Clear search"
               onClick={() => {
@@ -195,13 +215,13 @@ function App() {
             height="60px"
             ps="4.5"
             pe={type ? '20' : '10'}
-            bg="white"
+            bg="surface"
             borderWidth="1px"
-            borderColor="#d6dce4"
+            borderColor="line"
             borderRadius="xl"
             boxShadow="0 2px 6px #17212f05"
             fontSize="md"
-            color={type ? '#17212f' : '#748093'}
+            color={type ? 'ink' : 'fg.muted'}
             _focusVisible={{ borderColor: '#54749b', outline: '3px solid #54749b20' }}
           >
             <option value="">All types</option>
@@ -211,7 +231,7 @@ function App() {
               </option>
             ))}
           </NativeSelect.Field>
-          <NativeSelect.Indicator color="#718096" />
+          <NativeSelect.Indicator color="fg.muted" />
         </NativeSelect.Root>
         {type && (
           <Button
@@ -220,16 +240,14 @@ function App() {
             right="9"
             top="50%"
             transform="translateY(-50%)"
-            variant="ghost"
+            variant="outline"
             size="sm"
             boxSize="9"
             minWidth="9"
             p="0"
-            borderRadius="md"
             display="inline-flex"
             alignItems="center"
             justifyContent="center"
-            color="#526175"
             aria-label="Clear type filter"
             title="Clear type filter"
             onClick={() => {
@@ -301,10 +319,10 @@ function App() {
             <Text role="status" srOnly>Loading findings…</Text>
             <Box aria-hidden="true">
               {columns.length > 0 ? (
-                <Table.ScrollArea borderWidth="1px" borderRadius="lg" bg="white">
+                <Table.ScrollArea borderWidth="1px" borderRadius="lg" bg="surface">
                   <Table.Root size="sm" tableLayout="auto">
                     <Table.Header>
-                      <Table.Row bg="gray.50">
+                      <Table.Row bg="bg.subtle">
                         {columns.map((column) => (
                           <Table.ColumnHeader key={column} px="4" py="3" whiteSpace="nowrap">
                             {columnLabels[column]}
@@ -340,14 +358,14 @@ function App() {
           <>
 
             {columns.length === 0 ? (
-              <Text role="status" p="6" borderWidth="1px" borderRadius="lg" bg="white" color="fg.muted">
+              <Text role="status" p="6" borderWidth="1px" borderRadius="lg" bg="surface" color="fg.muted">
                 All columns are hidden. Open Columns to show a column.
               </Text>
             ) : (
-            <Table.ScrollArea borderWidth="1px" borderRadius="lg" bg="white">
+            <Table.ScrollArea borderWidth="1px" borderRadius="lg" bg="surface">
               <Table.Root size="sm" variant="line" tableLayout="auto" aria-labelledby="findings-count">
                 <Table.Header>
-                  <Table.Row bg="gray.50">
+                  <Table.Row bg="bg.subtle">
                     {columns.map((column) => (
                       <Table.ColumnHeader key={column} scope="col" px="4" py="3" whiteSpace="nowrap" aria-sort={sort?.column === column ? sort.direction : 'none'}>
                         <Button
@@ -355,6 +373,7 @@ function App() {
                           size="sm"
                           height="auto"
                           p="0"
+                          color="ink"
                           fontWeight="medium"
                           onClick={() => toggleSort(column)}
                           aria-label={`Sort by ${columnLabels[column] ?? column} ${sort?.column === column && sort.direction === 'ascending' ? 'descending' : 'ascending'}`}
@@ -382,8 +401,8 @@ function App() {
                       tabIndex={0}
                       cursor="pointer"
                       aria-label={`View finding ${finding.id}: ${finding.entity}`}
-                      _hover={{ bg: '#f1f4f7' }}
-                      _focusVisible={{ bg: '#f1f4f7', outline: '2px solid #54749b', outlineOffset: '-2px' }}
+                      _hover={{ bg: 'soft' }}
+                      _focusVisible={{ bg: 'soft', outline: '2px solid #54749b', outlineOffset: '-2px' }}
                       onClick={(event) => {
                         if ((event.target as HTMLElement).closest('button, a, input, select, textarea')) return
                         detailTrigger.current = event.currentTarget
@@ -400,10 +419,10 @@ function App() {
                         <Table.Cell key={column} px="4" py="3" verticalAlign="top" whiteSpace={['notes', 'entity', 'sourceUrl'].includes(column) ? 'pre-wrap' : 'nowrap'} overflowWrap={['notes', 'entity', 'sourceUrl'].includes(column) ? 'anywhere' : 'normal'}>
                           {column === 'id' ? (
                             <Button
-                              variant="plain"
+                              variant="outline"
+                              bg="tableButton"
                               height="auto"
-                              p="0"
-                              color="blue.600"
+                              px="2" py="0.5"
                               fontSize="inherit"
                               fontWeight="bold"
                               aria-label={`View finding ${finding.id}: ${finding.entity}`}
@@ -425,20 +444,13 @@ function App() {
                             finding.caseIds.length ? finding.caseIds.map((id, caseIndex) => (
                               <Box as="span" key={`${id}-${caseIndex}`} display="inline-block" marginInlineStart={caseIndex > 0 ? '2' : '0'}>
                                 <Button
-                                  variant="plain"
+                                  variant="outline"
+                                  bg="tableButton"
                                   height="auto"
                                   px="2"
                                   py="0.5"
                                   minWidth="0"
-                                  bg="#f1f4f7"
-                                  borderWidth="1px"
-                                  borderColor="#d6dce4"
-                                  borderRadius="md"
-                                  cursor="pointer"
-                                  color="#526175"
                                   fontSize="inherit"
-                                  textDecoration="none"
-                                  _hover={{ color: '#17212f', bg: '#e2e8f0', borderColor: '#94a3b8', textDecoration: 'none' }}
                                   aria-label={`Filter by case ${id}`}
                                   onClick={() => setCaseId(id)}
                                 >
@@ -450,20 +462,13 @@ function App() {
                             )) : '—'
                           ) : column === 'type' ? (
                             <Button
-                              variant="plain"
+                              variant="outline"
+                              bg="tableButton"
                               height="auto"
                               px="2"
                               py="0.5"
                               minWidth="0"
-                              bg="#f1f4f7"
-                              borderWidth="1px"
-                              borderColor="#d6dce4"
-                              borderRadius="md"
-                              cursor="pointer"
-                              color="#526175"
                               fontSize="inherit"
-                              textDecoration="none"
-                              _hover={{ color: '#17212f', bg: '#e2e8f0', borderColor: '#94a3b8', textDecoration: 'none' }}
                               justifyContent="flex-start"
                               textAlign="left"
                               aria-label={`Filter by type ${finding.type}`}
@@ -473,7 +478,7 @@ function App() {
                             </Button>
                           ) : column === 'sourceUrl' ? (
                             sourceLink(finding.sourceUrl) ? (
-                              <Link href={sourceLink(finding.sourceUrl)} target="_blank" rel="noopener noreferrer" color="blue.600" display="inline" textDecoration="none" _hover={{ textDecoration: 'underline' }}>
+                              <Link href={sourceLink(finding.sourceUrl)} target="_blank" rel="noopener noreferrer" color="fg.info" display="inline" textDecoration="none" _hover={{ textDecoration: 'underline' }}>
                                 {finding.sourceUrl}
                               </Link>
                             ) : finding.sourceUrl || '—'
