@@ -11,9 +11,15 @@ Click any Case ID in the table to show all findings belonging to that exact case
 including records with multiple case memberships. Clicking a case clears the
 text search and type filter. The active case appears below search with a
 **Clear case filter** button; subsequent searches and type filters narrow that case.
+Click a Type value in the table to apply that type in the dropdown, keeping the
+current search and case filter. Choose **All types** to clear the type filter.
+The search field and type selector each show an X clear button when populated.
+Each button clears only its own filter and returns focus to its control.
 Valid HTTP(S) source URLs are clickable in both the table and details dialog and
 open in a new tab. The details dialog uses a responsive two-column layout,
 a separate notes panel, and an original record section with no collapse control.
+Rows highlight on hover. Click a row, or focus it and press Enter or Space, to
+open its details. Case/type buttons and source links retain their own actions.
 
 ## Requirements coverage
 
@@ -148,7 +154,7 @@ records. It never silently chooses or overwrites one. The UI keeps each returned
 selected record. It does not look up details by ID or select the first duplicate.
 Source links open in a new tab; only HTTP(S) URLs become clickable. Missing or
 invalid URLs remain text. The dialog supports Escape/Close and restores focus
-to the selected ID button.
+to the row or ID button that opened it.
 
 The HTTP adapter returns HTTP 409 for ambiguous IDs. The MCP adapter
 reports an explicit tool error.

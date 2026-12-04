@@ -24,7 +24,9 @@ function formatValue(value: unknown): string {
 
 function App() {
   const [selectedFinding, setSelectedFinding] = useState<Finding | null>(null)
-  const detailTrigger = useRef<HTMLButtonElement | null>(null)
+  const detailTrigger = useRef<HTMLElement | null>(null)
+  const searchInput = useRef<HTMLInputElement | null>(null)
+  const typeSelect = useRef<HTMLSelectElement | null>(null)
   const [findings, setFindings] = useState<Finding[]>([])
   const [query, setQuery] = useState('')
   const [type, setType] = useState('')
@@ -133,6 +135,7 @@ function App() {
             </svg>
           </Icon>
           <Input
+            ref={searchInput}
             type="search"
             name="query"
             aria-label="Search by ID, case ID, entity or notes"
@@ -149,21 +152,48 @@ function App() {
             borderRadius="0"
             bg="transparent"
             appearance="none"
+            css={{ '&::-webkit-search-cancel-button': { display: 'none' } }}
             fontSize="md"
             lineHeight="1.5"
             _placeholder={{ color: '#748093' }}
             _focusVisible={{ outline: 'none', boxShadow: 'none' }}
           />
+          {query && (
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              boxSize="9"
+              minWidth="9"
+              p="0"
+              borderRadius="md"
+              display="inline-flex"
+              alignItems="center"
+              justifyContent="center"
+              flexShrink="0"
+              color="#526175"
+              aria-label="Clear search"
+              title="Clear search"
+              onClick={() => {
+                setQuery('')
+                searchInput.current?.focus()
+              }}
+            >
+              <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" style={{ display: 'block', flexShrink: 0 }}><path d="m6 6 12 12M18 6 6 18" /></svg>
+            </Button>
+          )}
         </Flex>
-        <NativeSelect.Root width={{ base: 'full', sm: '200px' }} flexShrink="0">
+        <Box position="relative" width={{ base: 'full', sm: '220px' }} flexShrink="0">
+        <NativeSelect.Root width="full">
           <NativeSelect.Field
+            ref={typeSelect}
             id="finding-type"
             aria-label="Filter by type"
             value={type}
             onChange={(event) => setType(event.target.value)}
             height="60px"
             ps="4.5"
-            pe="10"
+            pe={type ? '20' : '10'}
             bg="white"
             borderWidth="1px"
             borderColor="#d6dce4"
@@ -182,6 +212,34 @@ function App() {
           </NativeSelect.Field>
           <NativeSelect.Indicator color="#718096" />
         </NativeSelect.Root>
+        {type && (
+          <Button
+            type="button"
+            position="absolute"
+            right="9"
+            top="50%"
+            transform="translateY(-50%)"
+            variant="ghost"
+            size="sm"
+            boxSize="9"
+            minWidth="9"
+            p="0"
+            borderRadius="md"
+            display="inline-flex"
+            alignItems="center"
+            justifyContent="center"
+            color="#526175"
+            aria-label="Clear type filter"
+            title="Clear type filter"
+            onClick={() => {
+              setType('')
+              typeSelect.current?.focus()
+            }}
+          >
+            <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" style={{ display: 'block', flexShrink: 0 }}><path d="m6 6 12 12M18 6 6 18" /></svg>
+          </Button>
+        )}
+        </Box>
       </Flex>
       {caseId && (
         <Flex maxWidth="800px" mx="auto" mt="4" align="center" gap="3" flexWrap="wrap">
@@ -262,7 +320,25 @@ function App() {
                     </Table.Row>
                   )}
                   {sortedFindings.map(({ finding, index }) => (
-                    <Table.Row key={index}>
+                    <Table.Row
+                      key={index}
+                      tabIndex={0}
+                      cursor="pointer"
+                      aria-label={`View finding ${finding.id}: ${finding.entity}`}
+                      _hover={{ bg: '#f1f4f7' }}
+                      _focusVisible={{ bg: '#f1f4f7', outline: '2px solid #54749b', outlineOffset: '-2px' }}
+                      onClick={(event) => {
+                        if ((event.target as HTMLElement).closest('button, a, input, select, textarea')) return
+                        detailTrigger.current = event.currentTarget
+                        setSelectedFinding(finding)
+                      }}
+                      onKeyDown={(event) => {
+                        if (event.target !== event.currentTarget || !['Enter', ' '].includes(event.key)) return
+                        event.preventDefault()
+                        detailTrigger.current = event.currentTarget
+                        setSelectedFinding(finding)
+                      }}
+                    >
                       {columns.map((column) => (
                         <Table.Cell key={column} px="4" py="3" verticalAlign="top" whiteSpace={['notes', 'entity', 'sourceUrl'].includes(column) ? 'pre-wrap' : 'nowrap'} overflowWrap={['notes', 'entity', 'sourceUrl'].includes(column) ? 'anywhere' : 'normal'}>
                           {column === 'id' ? (
@@ -272,6 +348,7 @@ function App() {
                               p="0"
                               color="blue.600"
                               fontSize="inherit"
+                              fontWeight="bold"
                               aria-label={`View finding ${finding.id}: ${finding.entity}`}
                               onClick={(event) => {
                                 detailTrigger.current = event.currentTarget
@@ -294,10 +371,18 @@ function App() {
                                 <Button
                                   variant="plain"
                                   height="auto"
-                                  p="0"
-                                  color="blue.600"
+                                  px="2"
+                                  py="0.5"
+                                  minWidth="0"
+                                  bg="#f1f4f7"
+                                  borderWidth="1px"
+                                  borderColor="#d6dce4"
+                                  borderRadius="md"
+                                  cursor="pointer"
+                                  color="#526175"
                                   fontSize="inherit"
-                                  textDecoration="underline"
+                                  textDecoration="none"
+                                  _hover={{ color: '#17212f', bg: '#e2e8f0', borderColor: '#94a3b8', textDecoration: 'none' }}
                                   aria-label={`Show all findings for case ${id}`}
                                   onClick={() => {
                                     setCaseId(id)
@@ -311,6 +396,29 @@ function App() {
                                 </Button>
                               </Box>
                             )) : '—'
+                          ) : column === 'type' ? (
+                            <Button
+                              variant="plain"
+                              height="auto"
+                              px="2"
+                              py="0.5"
+                              minWidth="0"
+                              bg="#f1f4f7"
+                              borderWidth="1px"
+                              borderColor="#d6dce4"
+                              borderRadius="md"
+                              cursor="pointer"
+                              color="#526175"
+                              fontSize="inherit"
+                              textDecoration="none"
+                              _hover={{ color: '#17212f', bg: '#e2e8f0', borderColor: '#94a3b8', textDecoration: 'none' }}
+                              justifyContent="flex-start"
+                              textAlign="left"
+                              aria-label={`Filter by type ${finding.type}`}
+                              onClick={() => setType(finding.type)}
+                            >
+                              {finding.type}
+                            </Button>
                           ) : column === 'sourceUrl' ? (
                             sourceLink(finding.sourceUrl) ? (
                               <Link href={sourceLink(finding.sourceUrl)} target="_blank" rel="noopener noreferrer" color="blue.600" display="inline" textDecoration="underline">

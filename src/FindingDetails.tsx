@@ -1,4 +1,4 @@
-import { Box, Button, Dialog, Link, Portal, Stack, Text } from '@chakra-ui/react'
+import { Box, Button, Dialog, Link, Portal, Text } from '@chakra-ui/react'
 import type { Finding } from '../shared/findings'
 import { formatObservedAt } from './formatObservedAt'
 import { sourceLink } from './sourceLink'
@@ -32,17 +32,15 @@ export function FindingDetails({ finding, onClose, returnFocus }: {
         <Dialog.Backdrop />
         <Dialog.Positioner>
           <Dialog.Content mx="4">
-            <Dialog.Header borderBottomWidth="1px" pb="5">
-              <Stack gap="1">
+            <Dialog.Header pt="4" pb="2">
                 <Dialog.Title>Finding {finding?.id}</Dialog.Title>
-                <Dialog.Description>Details for the selected record.</Dialog.Description>
-              </Stack>
+                <Dialog.Description srOnly>Details for the selected record.</Dialog.Description>
             </Dialog.Header>
-            <Dialog.Body py="6">
-              <Box as="dl" display="grid" gridTemplateColumns={{ base: '1fr', md: '1fr 1fr' }} gap="5">
+            <Dialog.Body pt="2" pb="6">
+              <Box as="dl" display="grid" gridTemplateColumns={{ base: '1fr', md: '1fr 1fr' }} columnGap="5" rowGap="3">
                 {fields.map(([label, value]) => (
                   <Box key={label} minWidth="0">
-                    <Text as="dt" mb="1" fontSize="sm" fontWeight="semibold" color="fg.muted">{label}</Text>
+                    <Text as="dt" mb="0" fontSize="sm" fontWeight="semibold" color="fg.muted">{label}</Text>
                     <Text as="dd" lineHeight="1.7" whiteSpace="pre-wrap" overflowWrap="anywhere">{value}</Text>
                   </Box>
                 ))}
