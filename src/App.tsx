@@ -366,8 +366,7 @@ function App() {
                             </Button>
                           ) : column === 'caseIds' ? (
                             finding.caseIds.length ? finding.caseIds.map((id, caseIndex) => (
-                              <Box as="span" key={`${id}-${caseIndex}`}>
-                                {caseIndex > 0 && ', '}
+                              <Box as="span" key={`${id}-${caseIndex}`} display="inline-block" marginInlineStart={caseIndex > 0 ? '2' : '0'}>
                                 <Button
                                   variant="plain"
                                   height="auto"

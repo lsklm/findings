@@ -106,7 +106,7 @@ is accessed through the API. The Containerfile packages the frontend, HTTP API a
 
 - `caseId` becomes `caseIds: string[]`: a single string becomes one entry, arrays
   are retained, and null/missing cases become `[]`. Entries are trimmed and blank
-  entries omitted. The table displays them comma-separated and searches every ID.
+  entries omitted. The table displays them as spaced filter buttons and searches every ID.
 - Entity values are trimmed, preserving capitalization and internal whitespace.
 - Types are trimmed and lowercased; `ipv4` maps to `ip`. Other types, including
   `url`, are preserved rather than discarded or guessed.
