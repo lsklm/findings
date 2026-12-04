@@ -6,6 +6,7 @@ import { formatObservedAt } from './formatObservedAt'
 import { Box, Button, Flex, Heading, Highlight, Icon, Input, Link, NativeSelect, Popover, Portal, Skeleton, Table, Text, Tooltip } from '@chakra-ui/react'
 import { sourceLink } from './sourceLink'
 import { applyColorMode } from './colorMode'
+import { observedDay } from './timelineData'
 
 import { type Finding } from '../shared/findings'
 
@@ -34,6 +35,11 @@ function App() {
   const [query, setQuery] = useState('')
   const [type, setType] = useState('')
   const [caseId, setCaseId] = useState('')
+  const [selectedDay, setSelectedDay] = useState('')
+  function selectCase(id: string) {
+    setCaseId(id)
+    setSelectedDay('')
+  }
   const [hiddenColumns, setHiddenColumns] = useState<string[]>([])
   const [availableTypes, setAvailableTypes] = useState<string[]>([])
   const [totalRecords, setTotalRecords] = useState(0)
@@ -83,7 +89,7 @@ function App() {
 
   const columns = Object.keys(columnLabels).filter((column) => !hiddenColumns.includes(column))
 
-  const sortedFindings = findings.map((finding, index) => ({ finding, index }))
+  const sortedFindings = findings.filter((finding) => !selectedDay || observedDay(finding.observedAt) === selectedDay).map((finding, index) => ({ finding, index }))
 
   function toggleSort(column: string) {
     setSort((current) => ({
@@ -262,7 +268,7 @@ function App() {
       </Flex>
       {caseId && (
         <Box maxWidth="800px" mx="auto">
-        <CaseSummary key={caseId} caseId={caseId} onClear={() => setCaseId('')} selectedType={type} onTypeSelect={setType} />
+        <CaseSummary key={caseId} caseId={caseId} onClear={() => selectCase('')} selectedType={type} onTypeSelect={setType} selectedDay={selectedDay} onDaySelect={setSelectedDay} />
         </Box>
       )}
       <Box mt="10" aria-busy={loading}>
@@ -452,7 +458,7 @@ function App() {
                                   minWidth="0"
                                   fontSize="inherit"
                                   aria-label={`Filter by case ${id}`}
-                                  onClick={() => setCaseId(id)}
+                                  onClick={() => selectCase(id)}
                                 >
                                   <Highlight query={query.trim().normalize('NFC')} ignoreCase matchAll styles={{ bg: 'yellow.200', color: 'gray.900', borderRadius: 'sm' }}>
                                     {id.normalize('NFC')}

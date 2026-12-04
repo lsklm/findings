@@ -1,15 +1,18 @@
 import { useEffect, useState } from 'react'
 import { Box, Button, Flex, Skeleton, Text } from '@chakra-ui/react'
 import type { Finding } from '../shared/findings'
+import { CaseTimeline } from './CaseTimeline'
 const observedDate = new Intl.DateTimeFormat('et-EE', {
   timeZone: 'Europe/Tallinn', day: '2-digit', month: '2-digit', year: 'numeric',
 })
 
-export function CaseSummary({ caseId, onClear, selectedType, onTypeSelect }: {
+export function CaseSummary({ caseId, onClear, selectedType, onTypeSelect, selectedDay, onDaySelect }: {
   caseId: string
   onClear: () => void
   selectedType: string
   onTypeSelect: (type: string) => void
+  selectedDay: string
+  onDaySelect: (day: string) => void
 }) {
   const [records, setRecords] = useState<Finding[] | null>(null)
   const [error, setError] = useState(false)
@@ -76,6 +79,7 @@ export function CaseSummary({ caseId, onClear, selectedType, onTypeSelect }: {
           <Text>{earliest === null || latest === null ? 'No valid observation dates.' : `${observedDate.format(earliest)} – ${observedDate.format(latest)}`}</Text>
           {missingDates > 0 && <Text mt="1" color="fg.muted">{missingDates} findings without a valid date.</Text>}
           <Text mt="2" fontSize="xs" color="fg.muted">Includes all findings in the case, regardless of search or type filters.</Text>
+          <CaseTimeline records={records} type={selectedType} selectedDay={selectedDay} onSelect={onDaySelect} />
         </>
       )}
     </Box>

@@ -20,6 +20,12 @@ counts are clickable buttons that apply the type filter while preserving the
 case and search text; clicking the selected type again clears the type filter. Missing or invalid
 dates are counted separately. The summary covers the whole case even when search
 or type filters narrow the table.
+The daily activity timeline below the summary follows the selected type and
+ignores text search. Bars count observations by calendar day in Europe/Tallinn,
+including gaps with zero findings. Click a bar to filter table results to that
+day; click it again or use **Clear date** to remove the date filter. Changing or
+clearing the case also clears the date filter. Undated findings are counted
+separately. Date filtering is applied in the browser to the returned results.
 Click a Type value in the table to apply that type in the dropdown, keeping the
 current search and case filter. Choose **All types** to clear the type filter.
 The search field and type selector each show an X clear button when populated.
@@ -373,7 +379,7 @@ and live container smoke test still need to be run on a Podman-enabled machine.
 
 ## Final verification
 
-Automated validation completed with **21 passing tests**, a successful TypeScript
+Automated validation completed with **23 passing tests**, a successful TypeScript
 and Vite production build, and a clean ESLint run. Both container scripts passed
 syntax checks. The production build reports a non-fatal bundle-size warning
 (roughly 585 kB minified / 168 kB gzip); bundle optimization is deferred.
