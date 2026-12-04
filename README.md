@@ -222,10 +222,9 @@ call envelopes return protocol errors; invalid tool arguments and missing or
 ambiguous finding IDs return HTTP 200 tool results with `isError: true`.
 Unsupported client notifications are rejected with HTTP 400 and no JSON-RPC reply.
 
-The transport is a small direct Node implementation in `server/mcp.ts`.
-The official v2 SDK supports this revision, but could not be installed in the
-implementation environment because the npm registry was unreachable. The
-implementation validates the exact string/object/enum constraints used by its
+The transport is a small direct Node implementation in `server/mcp.ts`, with no
+MCP SDK runtime dependency. Validation against the official SDK 2.4.0 is documented
+in the Validation section below. The implementation validates the exact string/object/enum constraints used by its
 fixed JSON Schema 2020-12 tool definitions; it does not accept arbitrary schemas.
 
 References:
