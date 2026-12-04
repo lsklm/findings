@@ -59,7 +59,9 @@ shared by HTTP and MCP services. An in-memory array is sufficient for 1,032 stat
 records and preserves their source ordering and duplicate records.
 
 The frontend searches and sorts through the HTTP API. Typing is debounced by
-200 ms, and outdated requests are cancelled. Search and sorting functions live
+200 ms, and outdated requests are cancelled. While findings load, skeleton rows
+follow the visible column selection and a screen-reader status announces loading.
+Search and sorting functions live
 in `shared/`; the service in `server/findings.ts` is called by both HTTP routes and MCP
 tools. Each search scans the normalized array and sorts its matches. This simple O(n)
 scan plus O(m log m) sort is adequate for 1,032 records, and keeps HTTP and MCP

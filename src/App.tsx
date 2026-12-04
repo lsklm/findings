@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import type { FindingSort } from '../shared/sortFindings'
 import { FindingDetails } from './FindingDetails'
 import { formatObservedAt } from './formatObservedAt'
-import { Box, Button, Flex, Heading, Highlight, Icon, Input, Link, NativeSelect, Portal, Table, Text, Tooltip } from '@chakra-ui/react'
+import { Box, Button, Flex, Heading, Highlight, Icon, Input, Link, NativeSelect, Portal, Skeleton, Table, Text, Tooltip } from '@chakra-ui/react'
 import { sourceLink } from './sourceLink'
 
 import { type Finding } from '../shared/findings'
@@ -270,7 +270,42 @@ function App() {
       </Box>
       <Box mt="10" aria-busy={loading}>
         {loading ? (
-          <Text role="status" color="fg.muted">Loading findings…</Text>
+          <>
+            <Text role="status" srOnly>Loading findings…</Text>
+            <Box aria-hidden="true">
+              <Skeleton height="5" width="44" mb="3" />
+              {columns.length > 0 ? (
+                <Table.ScrollArea borderWidth="1px" borderRadius="lg" bg="white">
+                  <Table.Root size="sm" tableLayout="auto">
+                    <Table.Header>
+                      <Table.Row bg="gray.50">
+                        {columns.map((column) => (
+                          <Table.ColumnHeader key={column} px="4" py="3" whiteSpace="nowrap">
+                            {columnLabels[column]}
+                          </Table.ColumnHeader>
+                        ))}
+                      </Table.Row>
+                    </Table.Header>
+                    <Table.Body>
+                      {Array.from({ length: 8 }, (_, row) => (
+                        <Table.Row key={row}>
+                          {columns.map((column, index) => (
+                            <Table.Cell key={column} px="4" py="4">
+                              <Skeleton
+                                height="4"
+                                minWidth={column === 'notes' || column === 'sourceUrl' ? '32' : '12'}
+                                width={`${65 + ((row + index) % 3) * 15}%`}
+                              />
+                            </Table.Cell>
+                          ))}
+                        </Table.Row>
+                      ))}
+                    </Table.Body>
+                  </Table.Root>
+                </Table.ScrollArea>
+              ) : <Skeleton height="20" borderRadius="lg" />}
+            </Box>
+          </>
         ) : error ? (
           <Text role="alert" color="red.600">{error}</Text>
         ) : totalRecords === 0 ? (
