@@ -7,10 +7,10 @@ The table starts sorted by ID ascending. Use the **Show columns** checkboxes bel
 search to hide or show individual columns; all are enabled by default. These
 choices last until the page is reloaded and do not change which fields are searched.
 If all columns are hidden, a message prompts you to select one.
-Click any Case ID in the table to show all findings belonging to that exact case,
-including records with multiple case memberships. Clicking a case clears the
-text search and type filter. The active case appears below search with a
-**Clear case filter** button; subsequent searches and type filters narrow that case.
+Click any Case ID in the table to filter by that exact case, including records
+with multiple case memberships. The current text search and type filter are
+preserved, so all filters combine. The active case appears below search with a
+**Clear case filter** button that clears only the case filter.
 Click a Type value in the table to apply that type in the dropdown, keeping the
 current search and case filter. Choose **All types** to clear the type filter.
 The search field and type selector each show an X clear button when populated.

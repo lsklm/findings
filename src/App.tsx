@@ -248,8 +248,8 @@ function App() {
         </Flex>
       )}
       <Box as="fieldset" maxWidth="800px" mx="auto" mt="5" border="0" p="0" minWidth="0">
-        <Text as="legend" mb="2" fontSize="sm" fontWeight="semibold">Show columns</Text>
-        <Flex flexWrap="wrap" columnGap="5" rowGap="2">
+        <Text as="legend" mx="auto" mb="2" textAlign="center" fontSize="sm" fontWeight="semibold">Show columns</Text>
+        <Flex flexWrap="wrap" justify="center" columnGap="5" rowGap="2">
           {Object.entries(columnLabels).map(([column, label]) => (
             <Flex as="label" key={column} align="center" gap="2" py="1" cursor="pointer" fontSize="sm">
               <input
@@ -417,12 +417,8 @@ function App() {
                                   fontSize="inherit"
                                   textDecoration="none"
                                   _hover={{ color: '#17212f', bg: '#e2e8f0', borderColor: '#94a3b8', textDecoration: 'none' }}
-                                  aria-label={`Show all findings for case ${id}`}
-                                  onClick={() => {
-                                    setCaseId(id)
-                                    setQuery('')
-                                    setType('')
-                                  }}
+                                  aria-label={`Filter by case ${id}`}
+                                  onClick={() => setCaseId(id)}
                                 >
                                   <Highlight query={query.trim().normalize('NFC')} ignoreCase matchAll styles={{ bg: 'yellow.200', color: 'gray.900', borderRadius: 'sm' }}>
                                     {id.normalize('NFC')}
