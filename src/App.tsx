@@ -451,7 +451,7 @@ function App() {
                             </Button>
                           ) : column === 'sourceUrl' ? (
                             sourceLink(finding.sourceUrl) ? (
-                              <Link href={sourceLink(finding.sourceUrl)} target="_blank" rel="noopener noreferrer" color="blue.600" display="inline" textDecoration="underline">
+                              <Link href={sourceLink(finding.sourceUrl)} target="_blank" rel="noopener noreferrer" color="blue.600" display="inline" textDecoration="none" _hover={{ textDecoration: 'underline' }}>
                                 {finding.sourceUrl}
                               </Link>
                             ) : finding.sourceUrl || '—'

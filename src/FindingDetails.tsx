@@ -52,7 +52,7 @@ export function FindingDetails({ finding, onClose, returnFocus }: {
                   <Text as="dt" mb="1" fontSize="sm" fontWeight="semibold" color="fg.muted">Source URL</Text>
                   <Box as="dd" lineHeight="1.7" overflowWrap="anywhere">
                     {href ? (
-                      <Link href={href} target="_blank" rel="noopener noreferrer" color="blue.600">
+                      <Link href={href} target="_blank" rel="noopener noreferrer" color="blue.600" textDecoration="none" _hover={{ textDecoration: 'underline' }}>
                         {finding?.sourceUrl}
                       </Link>
                     ) : <Text>{finding?.sourceUrl || 'No source URL provided.'}</Text>}
